@@ -88,7 +88,7 @@ export function ExportPlaylistModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] shadow-xl overflow-hidden"
+        className="w-full max-w-md rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] shadow-xl overflow-hidden"
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
           <h2
@@ -126,7 +126,7 @@ export function ExportPlaylistModal({
                   onClose();
                   onOpenSettings();
                 }}
-                className="h-8 px-3.5 rounded-md bg-emerald-700 dark:bg-emerald-600 text-white font-medium hover:bg-emerald-600 cursor-pointer"
+                className="h-8 px-3.5 rounded-md bg-red-600 dark:bg-red-600 text-white font-medium hover:bg-red-600 cursor-pointer"
               >
                 前往 Google 登入
               </button>
@@ -134,7 +134,7 @@ export function ExportPlaylistModal({
           </div>
         ) : createdResult ? (
           <div className="p-5 space-y-4 text-xs">
-            <div className="flex items-start gap-2.5 p-3 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
+            <div className="flex items-start gap-2.5 p-3 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-red-600 dark:text-red-300">
               <Check className="w-4 h-4 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <p className="font-semibold">
@@ -150,7 +150,7 @@ export function ExportPlaylistModal({
                 href={createdResult.musicUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="h-9 px-3 inline-flex items-center gap-1.5 rounded-md border border-emerald-600/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 font-medium"
+                className="h-9 px-3 inline-flex items-center gap-1.5 rounded-md border border-red-600/60 text-red-600 dark:text-red-400 hover:bg-red-500/10 font-medium"
               >
                 開 YouTube Music
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -159,7 +159,7 @@ export function ExportPlaylistModal({
                 href={createdResult.url}
                 target="_blank"
                 rel="noreferrer"
-                className="h-9 px-3 inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-500 font-medium"
+                className="h-9 px-3 inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 font-medium"
               >
                 開 YouTube
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -167,7 +167,7 @@ export function ExportPlaylistModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-9 px-4 rounded-md bg-emerald-700 dark:bg-emerald-600 text-white font-medium hover:bg-emerald-600 cursor-pointer"
+                className="h-9 px-4 rounded-md bg-red-600 dark:bg-red-600 text-white font-medium hover:bg-red-600 cursor-pointer"
               >
                 完成
               </button>
@@ -203,7 +203,7 @@ export function ExportPlaylistModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="例如：TubeFlow - 兜風清單"
-                className="w-full h-9 px-3 rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+                className="w-full h-9 px-3 rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-red-500"
               />
             </div>
 
@@ -213,8 +213,8 @@ export function ExportPlaylistModal({
                 onClick={() => setIsPublic(false)}
                 className={`flex-1 h-8 rounded-md border font-medium transition-colors cursor-pointer ${
                   !isPublic
-                    ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600'
-                    : 'bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                    ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600'
+                    : 'bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
                 }`}
               >
                 私人歌單（推薦）
@@ -224,8 +224,8 @@ export function ExportPlaylistModal({
                 onClick={() => setIsPublic(true)}
                 className={`flex-1 h-8 rounded-md border font-medium transition-colors cursor-pointer ${
                   isPublic
-                    ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600'
-                    : 'bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                    ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600'
+                    : 'bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
                 }`}
               >
                 公開歌單
@@ -233,7 +233,7 @@ export function ExportPlaylistModal({
             </div>
 
             {progress && submitting && (
-              <p className="font-mono-nums text-emerald-700 dark:text-emerald-400">
+              <p className="font-mono-nums text-red-600 dark:text-red-400">
                 寫入進度：{progress.added} / {progress.total} 首...
               </p>
             )}
@@ -256,7 +256,7 @@ export function ExportPlaylistModal({
               <button
                 type="submit"
                 disabled={submitting || !name.trim() || videoIds.length === 0}
-                className="h-9 px-4 inline-flex items-center gap-1.5 rounded-md bg-emerald-700 dark:bg-emerald-600 text-white font-medium hover:bg-emerald-600 cursor-pointer disabled:opacity-50"
+                className="h-9 px-4 inline-flex items-center gap-1.5 rounded-md bg-red-600 dark:bg-red-600 text-white font-medium hover:bg-red-600 cursor-pointer disabled:opacity-50"
               >
                 {submitting ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

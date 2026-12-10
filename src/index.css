@@ -59,14 +59,14 @@ input[type="range"].cf-range::-webkit-slider-thumb {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
-  background: #10b981;
+  background: #ef4444;
   border: 2px solid #ffffff;
   cursor: pointer;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 .dark input[type="range"].cf-range::-webkit-slider-thumb {
-  border-color: #0b0e11;
+  border-color: #0f0f0f;
 }
 
 input[type="range"].cf-range::-moz-range-thumb {
@@ -74,7 +74,7 @@ input[type="range"].cf-range::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
-  background: #10b981;
+  background: #ef4444;
   border: 2px solid #ffffff;
   cursor: pointer;
 }

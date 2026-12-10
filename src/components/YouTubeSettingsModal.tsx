@@ -105,7 +105,7 @@ export function YouTubeSettingsModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] shadow-xl overflow-hidden"
+        className="w-full max-w-lg rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] shadow-xl overflow-hidden"
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
           <h2
@@ -126,14 +126,14 @@ export function YouTubeSettingsModal({
 
         <div className="p-5 space-y-4 text-xs max-h-[75vh] overflow-y-auto">
           {/* Collapsible First-Time User Guide */}
-          <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] overflow-hidden">
+          <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] overflow-hidden">
             <button
               type="button"
               onClick={() => setShowGuide((v) => !v)}
-              className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs font-medium text-slate-800 dark:text-slate-100 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+              className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs font-medium text-slate-800 dark:text-slate-100 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer"
             >
               <span className="inline-flex items-center gap-1.5">
-                <HelpCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <HelpCircle className="w-3.5 h-3.5 text-red-600 dark:text-red-400 shrink-0" />
                 第一次使用？點我看 4 步驟取得免費 YouTube API Key / Google OAuth
               </span>
               {showGuide ? (
@@ -155,7 +155,7 @@ export function YouTubeSettingsModal({
                       href="https://console.cloud.google.com/apis/library/youtube.googleapis.com"
                       target="_blank"
                       rel="noreferrer"
-                      className="text-emerald-700 dark:text-emerald-400 underline"
+                      className="text-red-600 dark:text-red-400 underline"
                     >
                       YouTube Data API v3 頁面
                     </a>
@@ -173,7 +173,7 @@ export function YouTubeSettingsModal({
                       href="https://console.cloud.google.com/apis/credentials"
                       target="_blank"
                       rel="noreferrer"
-                      className="text-emerald-700 dark:text-emerald-400 underline"
+                      className="text-red-600 dark:text-red-400 underline"
                     >
                       憑證 (Credentials) 頁面
                     </a>
@@ -191,7 +191,7 @@ export function YouTubeSettingsModal({
                       href="https://console.cloud.google.com/auth/overview"
                       target="_blank"
                       rel="noreferrer"
-                      className="text-emerald-700 dark:text-emerald-400 underline"
+                      className="text-red-600 dark:text-red-400 underline"
                     >
                       Google Auth Platform（OAuth 同意畫面）
                     </a>
@@ -259,7 +259,7 @@ export function YouTubeSettingsModal({
                 href="https://console.cloud.google.com/apis/credentials"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 hover:underline shrink-0"
+                className="inline-flex items-center gap-1 text-red-600 dark:text-red-400 hover:underline shrink-0"
               >
                 憑證頁
                 <ExternalLink className="w-3 h-3" />
@@ -271,7 +271,7 @@ export function YouTubeSettingsModal({
               value={ytApiKey}
               onChange={(e) => setYtApiKey(e.target.value)}
               placeholder="例如：AIzaSy..."
-              className="w-full h-9 px-3 font-mono-nums text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+              className="w-full h-9 px-3 font-mono-nums text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-red-500"
             />
           </div>
 
@@ -289,7 +289,7 @@ export function YouTubeSettingsModal({
               value={clientId}
               onChange={(e) => setClientId(e.target.value)}
               placeholder="例如：1234567890-xxxx.apps.googleusercontent.com"
-              className="w-full h-9 px-3 font-mono-nums text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+              className="w-full h-9 px-3 font-mono-nums text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-red-500"
             />
 
             {/* Authorized Origin & Redirect URI Copy Boxes */}
@@ -302,14 +302,14 @@ export function YouTubeSettingsModal({
                   type="text"
                   readOnly
                   value={redirectUri}
-                  className="flex-1 h-8 px-2.5 font-mono-nums text-[11px] rounded border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-300"
+                  className="flex-1 h-8 px-2.5 font-mono-nums text-[11px] rounded border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-300"
                 />
                 <button
                   type="button"
                   onClick={() => copyText(redirectUri, 'uri')}
-                  className="h-8 px-2.5 inline-flex items-center gap-1 rounded border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-emerald-500 whitespace-nowrap cursor-pointer"
+                  className="h-8 px-2.5 inline-flex items-center gap-1 rounded border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-red-500 whitespace-nowrap cursor-pointer"
                 >
-                  {copiedUri ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedUri ? <Check className="w-3.5 h-3.5 text-red-500" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedUri ? '已複製' : '複製'}
                 </button>
               </div>
@@ -322,14 +322,14 @@ export function YouTubeSettingsModal({
                   type="text"
                   readOnly
                   value={originUri}
-                  className="flex-1 h-8 px-2.5 font-mono-nums text-[11px] rounded border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-300"
+                  className="flex-1 h-8 px-2.5 font-mono-nums text-[11px] rounded border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-300"
                 />
                 <button
                   type="button"
                   onClick={() => copyText(originUri, 'origin')}
-                  className="h-8 px-2.5 inline-flex items-center gap-1 rounded border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-emerald-500 whitespace-nowrap cursor-pointer"
+                  className="h-8 px-2.5 inline-flex items-center gap-1 rounded border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-red-500 whitespace-nowrap cursor-pointer"
                 >
-                  {copiedOrigin ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedOrigin ? <Check className="w-3.5 h-3.5 text-red-500" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedOrigin ? '已複製' : '複製'}
                 </button>
               </div>
@@ -340,7 +340,7 @@ export function YouTubeSettingsModal({
                 type="checkbox"
                 checked={likedMusicOnly}
                 onChange={(e) => setLikedMusicOnlyState(e.target.checked)}
-                className="accent-emerald-600 rounded cursor-pointer"
+                className="accent-red-600 rounded cursor-pointer"
               />
               <span>同步「我的按讚影片」時僅匯入音樂分類（過濾非音樂 Vlog／教學影片）</span>
             </label>
@@ -369,8 +369,8 @@ export function YouTubeSettingsModal({
                   onClick={() => setTagProvider(opt.id)}
                   className={`h-8 px-2 text-[11px] font-medium rounded-md border transition-colors cursor-pointer ${
                     tagProvider === opt.id
-                      ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600'
-                      : 'bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-emerald-500'
+                      ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600'
+                      : 'bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-red-500'
                   }`}
                 >
                   {opt.label}
@@ -391,7 +391,7 @@ export function YouTubeSettingsModal({
                 value={lastFmKey}
                 onChange={(e) => setLastFmKey(e.target.value)}
                 placeholder="貼上 Last.fm API Key"
-                className="w-full h-9 px-3 font-mono-nums text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+                className="w-full h-9 px-3 font-mono-nums text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-red-500"
               />
             )}
 
@@ -409,7 +409,7 @@ export function YouTubeSettingsModal({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11]">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F]">
           <button
             type="button"
             onClick={handleSaveOnly}
@@ -420,14 +420,14 @@ export function YouTubeSettingsModal({
           <button
             type="button"
             onClick={() => handleConnect(true)}
-            className="h-9 px-3.5 text-xs font-medium rounded-md border border-emerald-600/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 cursor-pointer"
+            className="h-9 px-3.5 text-xs font-medium rounded-md border border-red-600/60 text-red-600 dark:text-red-400 hover:bg-red-500/10 cursor-pointer"
           >
             整頁導向登入
           </button>
           <button
             type="button"
             onClick={() => handleConnect(false)}
-            className="h-9 px-4 text-xs font-medium rounded-md bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 dark:hover:bg-emerald-500 cursor-pointer"
+            className="h-9 px-4 text-xs font-medium rounded-md bg-red-600 dark:bg-red-600 text-white hover:bg-red-600 dark:hover:bg-red-500 cursor-pointer"
           >
             彈窗登入 Google
           </button>

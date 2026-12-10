@@ -57,6 +57,22 @@ type SortKey = 'added_desc' | 'bpm_desc' | 'bpm_asc' | 'energy_desc' | 'populari
 const ROW_HEIGHT = 60;
 const OVERSCAN = 6;
 
+function formatDurationMs(ms?: number): string {
+  if (!ms || ms <= 0) return '—';
+  const totalSec = Math.floor(ms / 1000);
+  const min = Math.floor(totalSec / 60);
+  const sec = totalSec % 60;
+  return `${min}:${sec.toString().padStart(2, '0')}`;
+}
+
+function formatViewCount(views?: number): string {
+  if (!views || views <= 0) return '—';
+  if (views >= 100_000_000) return `${(views / 100_000_000).toFixed(1)}億`;
+  if (views >= 10_000) return `${Math.round(views / 10_000)}萬`;
+  if (views >= 1_000) return `${(views / 1_000).toFixed(1)}K`;
+  return String(views);
+}
+
 export function FilterMixTab({
   rules,
   onChangeRules,
@@ -264,6 +280,11 @@ export function FilterMixTab({
     if (ids.length > 0) onAddToQueue(ids, false);
   };
 
+  const bpmCoverageCount = useMemo(
+    () => result.poolEntries.filter((e) => Boolean(e.track.audio?.tempo)).length,
+    [result.poolEntries]
+  );
+
   const bpmMinPct =
     ((rules.bpmRange[0] - DEFAULT_BPM_MIN) / (DEFAULT_BPM_MAX - DEFAULT_BPM_MIN)) * 100;
   const bpmMaxPct =
@@ -279,12 +300,12 @@ export function FilterMixTab({
         {savedViews.map((view) => (
           <div
             key={view.viewId}
-            className="inline-flex items-center rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] hover:border-emerald-600/60 dark:hover:border-emerald-500/60 transition-colors"
+            className="inline-flex items-center rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] hover:border-red-600/60 dark:hover:border-red-500/60 transition-colors"
           >
             <button
               type="button"
               onClick={() => onApplyView(view)}
-              className="px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-400 whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:text-red-600 dark:hover:text-red-400 whitespace-nowrap shrink-0 cursor-pointer"
             >
               {view.name}
             </button>
@@ -308,11 +329,11 @@ export function FilterMixTab({
               onChange={(e) => setPresetName(e.target.value)}
               placeholder="輸入組合名稱，如重訓日系..."
               autoFocus
-              className="h-7 px-2.5 text-xs rounded-md border border-emerald-500 bg-white dark:bg-[#0B0E11] text-slate-900 dark:text-slate-100 focus:outline-none w-44"
+              className="h-7 px-2.5 text-xs rounded-md border border-red-500 bg-white dark:bg-[#0F0F0F] text-slate-900 dark:text-slate-100 focus:outline-none w-44"
             />
             <button
               type="submit"
-              className="h-7 px-2.5 text-xs font-medium rounded-md bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 dark:hover:bg-emerald-500 whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-7 px-2.5 text-xs font-medium rounded-md bg-red-600 dark:bg-red-600 text-white hover:bg-red-600 dark:hover:bg-red-500 whitespace-nowrap shrink-0 cursor-pointer"
             >
               儲存
             </button>
@@ -331,7 +352,7 @@ export function FilterMixTab({
           <button
             type="button"
             onClick={() => setSavingPreset(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-dashed border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-600 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-dashed border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-red-600 hover:text-red-600 dark:hover:text-red-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <BookmarkPlus className="w-3.5 h-3.5" />
             儲存目前篩選
@@ -340,7 +361,7 @@ export function FilterMixTab({
       </section>
 
       {/* Dynamic Facet Filter Panel (Flat single elevation) */}
-      <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] p-4 space-y-4">
+      <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] p-4 space-y-4">
         {/* Search + Exclude Liked + Threshold + Reset */}
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative flex-1 min-w-[200px]">
@@ -350,7 +371,7 @@ export function FilterMixTab({
               value={rules.searchQuery}
               onChange={(e) => onChangeRules({ ...rules, searchQuery: e.target.value })}
               placeholder="搜尋歌名、歌手、專輯或自訂標籤..."
-              className="w-full h-9 pl-8 pr-3 text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
+              className="w-full h-9 pl-8 pr-3 text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-red-500"
             />
           </div>
 
@@ -365,7 +386,7 @@ export function FilterMixTab({
             }
             className={`h-9 px-3 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
               rules.excludeLiked
-                ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600'
+                ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600'
                 : 'bg-transparent text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
             }`}
           >
@@ -377,7 +398,7 @@ export function FilterMixTab({
             onClick={() => setShowThresholdPanel((v) => !v)}
             className={`h-9 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               showThresholdPanel
-                ? 'border-emerald-500 text-emerald-700 dark:text-emerald-400 bg-emerald-500/5'
+                ? 'border-red-500 text-red-600 dark:text-red-400 bg-red-500/5'
                 : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-600'
             }`}
           >
@@ -399,7 +420,7 @@ export function FilterMixTab({
 
         {/* Configurable Facet Threshold Drawer */}
         {showThresholdPanel && (
-          <div className="flex flex-wrap items-center gap-6 px-3.5 py-2.5 rounded-md bg-[#F6F7F9] dark:bg-[#0B0E11] border border-slate-200 dark:border-slate-800 text-xs">
+          <div className="flex flex-wrap items-center gap-6 px-3.5 py-2.5 rounded-md bg-[#F8F8FA] dark:bg-[#0F0F0F] border border-slate-200 dark:border-slate-800 text-xs">
             <label className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
               <span>分類快捷門檻（預設 ≥ 10 首）</span>
               <input
@@ -410,7 +431,7 @@ export function FilterMixTab({
                 onChange={(e) =>
                   onChangeThresholds(Math.max(1, Number(e.target.value) || 1), artistThreshold)
                 }
-                className="w-16 h-7 px-2 font-mono-nums rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#13171D] text-slate-900 dark:text-slate-100"
+                className="w-16 h-7 px-2 font-mono-nums rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#181818] text-slate-900 dark:text-slate-100"
               />
             </label>
             <label className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
@@ -423,7 +444,7 @@ export function FilterMixTab({
                 onChange={(e) =>
                   onChangeThresholds(categoryThreshold, Math.max(1, Number(e.target.value) || 1))
                 }
-                className="w-16 h-7 px-2 font-mono-nums rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#13171D] text-slate-900 dark:text-slate-100"
+                className="w-16 h-7 px-2 font-mono-nums rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#181818] text-slate-900 dark:text-slate-100"
               />
             </label>
             {(moodSplit.autoExpanded || cultureSplit.autoExpanded || artistSplit.autoExpanded) && (
@@ -446,7 +467,7 @@ export function FilterMixTab({
                 <button
                   type="button"
                   onClick={() => setShowMoreCategories((v) => !v)}
-                  className="text-xs text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 inline-flex items-center gap-0.5 cursor-pointer"
+                  className="text-xs text-slate-500 hover:text-red-600 dark:hover:text-red-400 inline-flex items-center gap-0.5 cursor-pointer"
                 >
                   更多 ({moodSplit.overflow.length})
                   {showMoreCategories ? (
@@ -467,16 +488,16 @@ export function FilterMixTab({
                     onClick={() => toggleMood(facet.value)}
                     className={`px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
                       facet.selected
-                        ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600 cursor-pointer'
+                        ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600 cursor-pointer'
                         : facet.disabled
-                          ? 'bg-slate-50 dark:bg-[#0B0E11] text-slate-400 dark:text-slate-600 border-slate-200/70 dark:border-slate-800/70 opacity-45 cursor-not-allowed'
-                          : 'bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-emerald-500/70 cursor-pointer'
+                          ? 'bg-slate-50 dark:bg-[#0F0F0F] text-slate-400 dark:text-slate-600 border-slate-200/70 dark:border-slate-800/70 opacity-45 cursor-not-allowed'
+                          : 'bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-red-500/70 cursor-pointer'
                     }`}
                   >
                     <span>{facet.value}</span>
                     <span
                       className={`font-mono-nums text-[11px] ${
-                        facet.selected ? 'text-emerald-100' : 'text-slate-400 dark:text-slate-500'
+                        facet.selected ? 'text-red-100' : 'text-slate-400 dark:text-slate-500'
                       }`}
                     >
                       ({facet.count.toLocaleString()})
@@ -497,7 +518,7 @@ export function FilterMixTab({
                 <button
                   type="button"
                   onClick={() => setShowMoreCategories((v) => !v)}
-                  className="text-xs text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 inline-flex items-center gap-0.5 cursor-pointer"
+                  className="text-xs text-slate-500 hover:text-red-600 dark:hover:text-red-400 inline-flex items-center gap-0.5 cursor-pointer"
                 >
                   更多 ({cultureSplit.overflow.length})
                   {showMoreCategories ? (
@@ -518,16 +539,16 @@ export function FilterMixTab({
                     onClick={() => toggleCulture(facet.value)}
                     className={`px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
                       facet.selected
-                        ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600 cursor-pointer'
+                        ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600 cursor-pointer'
                         : facet.disabled
-                          ? 'bg-slate-50 dark:bg-[#0B0E11] text-slate-400 dark:text-slate-600 border-slate-200/70 dark:border-slate-800/70 opacity-45 cursor-not-allowed'
-                          : 'bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-emerald-500/70 cursor-pointer'
+                          ? 'bg-slate-50 dark:bg-[#0F0F0F] text-slate-400 dark:text-slate-600 border-slate-200/70 dark:border-slate-800/70 opacity-45 cursor-not-allowed'
+                          : 'bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-red-500/70 cursor-pointer'
                     }`}
                   >
                     <span>{facet.value}</span>
                     <span
                       className={`font-mono-nums text-[11px] ${
-                        facet.selected ? 'text-emerald-100' : 'text-slate-400 dark:text-slate-500'
+                        facet.selected ? 'text-red-100' : 'text-slate-400 dark:text-slate-500'
                       }`}
                     >
                       ({facet.count.toLocaleString()})
@@ -543,16 +564,21 @@ export function FilterMixTab({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-3 border-t border-slate-200/80 dark:border-slate-800/80">
           {/* BPM Dual Slider */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-500 dark:text-slate-400">BPM 節奏區間</span>
-              <span className="font-mono-nums text-slate-700 dark:text-slate-200 font-medium">
+            <div className="flex items-center justify-between text-xs gap-2">
+              <span className="font-medium text-slate-500 dark:text-slate-400">
+                BPM 節奏區間
+                <span className="ml-1.5 font-mono-nums text-[11px] text-slate-400 dark:text-slate-500">
+                  (已有 BPM {bpmCoverageCount}/{result.poolEntries.length})
+                </span>
+              </span>
+              <span className="font-mono-nums text-slate-700 dark:text-slate-200 font-medium shrink-0">
                 {rules.bpmRange[0]} – {rules.bpmRange[1]} BPM
               </span>
             </div>
             <div className="relative h-6 flex items-center">
               <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 relative">
                 <div
-                  className="absolute top-0 bottom-0 rounded-full bg-emerald-600 dark:bg-emerald-500"
+                  className="absolute top-0 bottom-0 rounded-full bg-red-600 dark:bg-red-500"
                   style={{
                     left: `${bpmMinPct}%`,
                     right: `${100 - bpmMaxPct}%`,
@@ -584,6 +610,9 @@ export function FilterMixTab({
                 className="cf-range absolute inset-0 w-full"
               />
             </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+              YouTube 原生不提供 BPM；點上方「背景分析 / 補跑 BPM」可免費透過 ReccoBeats 依歌名反查補齊（亦可於單曲編輯手動填寫）。預設全區間顯示全部曲目，拉動篩選時僅顯示已有 BPM 的歌曲。
+            </p>
           </div>
 
           {/* Liked / Added Date Range (1-Tap Presets + Optional Custom Range) */}
@@ -597,7 +626,7 @@ export function FilterMixTab({
                   <button
                     type="button"
                     onClick={clearDateRange}
-                    className="text-[11px] text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                    className="text-[11px] text-red-600 dark:text-red-400 hover:underline cursor-pointer"
                   >
                     清除日期
                   </button>
@@ -605,7 +634,7 @@ export function FilterMixTab({
                 <button
                   type="button"
                   onClick={() => setShowCustomDate((v) => !v)}
-                  className="text-[11px] text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                  className="text-[11px] text-slate-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                 >
                   {showCustomDate ? '收合自訂' : '自訂區間'}
                 </button>
@@ -618,8 +647,8 @@ export function FilterMixTab({
                 onClick={clearDateRange}
                 className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
                   activeDatePresetKey === 'all'
-                    ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600'
-                    : 'bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-emerald-500/70'
+                    ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600'
+                    : 'bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-red-500/70'
                 }`}
               >
                 全部
@@ -638,8 +667,8 @@ export function FilterMixTab({
                   onClick={() => applyRelativeDays(opt.days)}
                   className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
                     activeDatePresetKey === opt.key
-                      ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600'
-                      : 'bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-emerald-500/70'
+                      ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600'
+                      : 'bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-red-500/70'
                   }`}
                 >
                   {opt.label}
@@ -652,8 +681,8 @@ export function FilterMixTab({
                   onClick={() => applyYearFilter(yr)}
                   className={`px-2.5 py-1 text-xs font-medium font-mono-nums rounded-md border transition-colors cursor-pointer ${
                     activeDatePresetKey === `year_${yr}`
-                      ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600'
-                      : 'bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-emerald-500/70'
+                      ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600'
+                      : 'bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-red-500/70'
                   }`}
                 >
                   {yr}
@@ -673,7 +702,7 @@ export function FilterMixTab({
                       dateRange: { ...rules.dateRange, from: e.target.value },
                     })
                   }
-                  className="flex-1 h-8 px-2 text-xs font-mono-nums rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-800 dark:text-slate-200 focus:outline-none focus:border-emerald-500"
+                  className="flex-1 h-8 px-2 text-xs font-mono-nums rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-800 dark:text-slate-200 focus:outline-none focus:border-red-500"
                 />
                 <span className="text-xs text-slate-400">至</span>
                 <input
@@ -686,7 +715,7 @@ export function FilterMixTab({
                       dateRange: { ...rules.dateRange, to: e.target.value },
                     })
                   }
-                  className="flex-1 h-8 px-2 text-xs font-mono-nums rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-800 dark:text-slate-200 focus:outline-none focus:border-emerald-500"
+                  className="flex-1 h-8 px-2 text-xs font-mono-nums rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-800 dark:text-slate-200 focus:outline-none focus:border-red-500"
                 />
               </div>
             )}
@@ -704,7 +733,7 @@ export function FilterMixTab({
                 <button
                   type="button"
                   onClick={() => setShowMoreTags((v) => !v)}
-                  className="text-xs text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 inline-flex items-center gap-0.5 whitespace-nowrap cursor-pointer"
+                  className="text-xs text-slate-500 hover:text-red-600 dark:hover:text-red-400 inline-flex items-center gap-0.5 whitespace-nowrap cursor-pointer"
                 >
                   {showMoreTags
                     ? '收合標籤清單'
@@ -726,16 +755,16 @@ export function FilterMixTab({
                   onClick={() => toggleTag(facet.value)}
                   className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1 ${
                     facet.selected
-                      ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600 cursor-pointer'
+                      ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600 cursor-pointer'
                       : facet.disabled
-                        ? 'bg-slate-50 dark:bg-[#0B0E11] text-slate-400 dark:text-slate-600 border-slate-200/70 dark:border-slate-800/70 opacity-45 cursor-not-allowed'
-                        : 'bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-emerald-500/70 cursor-pointer'
+                        ? 'bg-slate-50 dark:bg-[#0F0F0F] text-slate-400 dark:text-slate-600 border-slate-200/70 dark:border-slate-800/70 opacity-45 cursor-not-allowed'
+                        : 'bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-red-500/70 cursor-pointer'
                   }`}
                 >
                   <span className="max-w-[160px] truncate">{facet.value}</span>
                   <span
                     className={`font-mono-nums text-[11px] ${
-                      facet.selected ? 'text-emerald-100' : 'text-slate-400 dark:text-slate-500'
+                      facet.selected ? 'text-red-100' : 'text-slate-400 dark:text-slate-500'
                     }`}
                   >
                     ({facet.count})
@@ -757,7 +786,7 @@ export function FilterMixTab({
                 <button
                   type="button"
                   onClick={() => setShowMoreArtists((v) => !v)}
-                  className="text-xs text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 inline-flex items-center gap-0.5 cursor-pointer"
+                  className="text-xs text-slate-500 hover:text-red-600 dark:hover:text-red-400 inline-flex items-center gap-0.5 cursor-pointer"
                 >
                   {showMoreArtists
                     ? '收合歌手清單'
@@ -782,16 +811,16 @@ export function FilterMixTab({
                   onClick={() => toggleArtist(facet.value)}
                   className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 flex items-center gap-1 ${
                     facet.selected
-                      ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600 cursor-pointer'
+                      ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600 cursor-pointer'
                       : facet.disabled
-                        ? 'bg-slate-50 dark:bg-[#0B0E11] text-slate-400 dark:text-slate-600 border-slate-200/70 dark:border-slate-800/70 opacity-45 cursor-not-allowed'
-                        : 'bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-emerald-500/70 cursor-pointer'
+                        ? 'bg-slate-50 dark:bg-[#0F0F0F] text-slate-400 dark:text-slate-600 border-slate-200/70 dark:border-slate-800/70 opacity-45 cursor-not-allowed'
+                        : 'bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-red-500/70 cursor-pointer'
                   }`}
                 >
                   <span className="max-w-[140px] truncate">{facet.value}</span>
                   <span
                     className={`font-mono-nums text-[11px] ${
-                      facet.selected ? 'text-emerald-100' : 'text-slate-400 dark:text-slate-500'
+                      facet.selected ? 'text-red-100' : 'text-slate-400 dark:text-slate-500'
                     }`}
                   >
                     ({facet.count})
@@ -804,7 +833,7 @@ export function FilterMixTab({
       </section>
 
       {/* Filtered Track Results Header & Virtualized List */}
-      <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] overflow-hidden">
+      <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
             <span className="font-semibold text-slate-900 dark:text-slate-100 font-mono-nums">
@@ -824,7 +853,7 @@ export function FilterMixTab({
               aria-label="排序方式"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortKey)}
-              className="h-8 px-2.5 text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-200 focus:outline-none focus:border-emerald-500"
+              className="h-8 px-2.5 text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-200 focus:outline-none focus:border-red-500"
             >
               <option value="added_desc">排序：最新加入</option>
               <option value="bpm_desc">排序：BPM 高 → 低</option>
@@ -838,7 +867,7 @@ export function FilterMixTab({
               type="button"
               disabled={sortedEntries.length === 0}
               onClick={handleQueueRandom20}
-              className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 hover:text-red-600 dark:hover:text-red-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Shuffle className="w-3.5 h-3.5" />
               隨機抽 20 首
@@ -849,7 +878,7 @@ export function FilterMixTab({
               disabled={sortedEntries.length === 0}
               onClick={() => onExportToYouTube(sortedEntries.map((e) => e.track.id))}
               title="將目前篩選結果直接存成 YouTube / YouTube Music 歌單"
-              className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-emerald-600/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-red-600/50 text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <ListMusic className="w-3.5 h-3.5" />
               存成歌單
@@ -859,7 +888,7 @@ export function FilterMixTab({
               type="button"
               disabled={sortedEntries.length === 0}
               onClick={handleQueueAll}
-              className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 dark:hover:bg-emerald-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md bg-red-600 dark:bg-red-600 text-white hover:bg-red-600 dark:hover:bg-red-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <ListPlus className="w-3.5 h-3.5" />
               全部加入佇列
@@ -913,8 +942,8 @@ export function FilterMixTab({
                     }}
                     className={`group flex items-center gap-3 px-4 border-b border-slate-100 dark:border-slate-800/70 transition-colors ${
                       isActive
-                        ? 'bg-emerald-500/8 dark:bg-emerald-500/12'
-                        : 'hover:bg-slate-50 dark:hover:bg-[#1A2029]'
+                        ? 'bg-red-500/8 dark:bg-red-500/12'
+                        : 'hover:bg-slate-50 dark:hover:bg-[#242424]'
                     }`}
                   >
                     {/* Play & Cover */}
@@ -944,7 +973,7 @@ export function FilterMixTab({
                         <p
                           className={`text-sm font-medium truncate ${
                             isActive
-                              ? 'text-emerald-700 dark:text-emerald-400'
+                              ? 'text-red-600 dark:text-red-400'
                               : 'text-slate-900 dark:text-slate-100'
                           }`}
                         >
@@ -967,7 +996,7 @@ export function FilterMixTab({
                         {track.customTags.length > 0 && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="truncate text-emerald-700 dark:text-emerald-400">
+                            <span className="truncate text-red-600 dark:text-red-400">
                               #{track.customTags.join(' #')}
                             </span>
                           </>
@@ -975,15 +1004,25 @@ export function FilterMixTab({
                       </div>
                     </div>
 
-                    {/* Tabular Audio Telemetry */}
+                    {/* Tabular Audio / YouTube Telemetry */}
                     <div className="hidden sm:flex items-center gap-4 text-xs font-mono-nums text-slate-500 dark:text-slate-400 shrink-0">
-                      <span className="w-16 text-right" title="節奏 BPM">
-                        {track.audio ? `${Math.round(track.audio.tempo)} BPM` : '—'}
+                      <span
+                        className="w-16 text-right"
+                        title={track.audio ? '節奏 BPM' : '曲目長度'}
+                      >
+                        {track.audio
+                          ? `${Math.round(track.audio.tempo)} BPM`
+                          : formatDurationMs(track.durationMs)}
                       </span>
-                      <span className="w-12 text-right" title="能量值 (0~1)">
-                        {track.audio ? `E ${track.audio.energy.toFixed(2)}` : '—'}
+                      <span
+                        className="w-14 text-right"
+                        title={track.audio ? '能量值 (0~1)' : 'YouTube 觀看次數'}
+                      >
+                        {track.audio
+                          ? `E ${track.audio.energy.toFixed(2)}`
+                          : formatViewCount(track.viewCount)}
                       </span>
-                      <span className="w-10 text-right hidden md:inline" title="熱門度">
+                      <span className="w-10 text-right hidden md:inline" title="熱門度指數">
                         {track.popularity}
                       </span>
                     </div>
@@ -995,7 +1034,7 @@ export function FilterMixTab({
                         onClick={() => onPlayNext(track.id)}
                         title="插播下一首"
                         aria-label={`插播 ${track.name}`}
-                        className="p-1.5 rounded text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        className="p-1.5 rounded text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                       >
                         <ListEnd className="w-3.5 h-3.5" />
                       </button>
@@ -1004,7 +1043,7 @@ export function FilterMixTab({
                         onClick={() => onAddToQueue([track.id], false)}
                         title="加入佇列尾端"
                         aria-label={`將 ${track.name} 加入佇列`}
-                        className="p-1.5 rounded text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        className="p-1.5 rounded text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                       >
                         <ListPlus className="w-3.5 h-3.5" />
                       </button>

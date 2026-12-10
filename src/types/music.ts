@@ -125,7 +125,7 @@ export type TagEnrichProvider = 'musicbrainz' | 'lastfm' | 'none';
 export interface EnrichProgress {
   running: boolean;
   paused: boolean;
-  stage: 'idle' | 'musicbrainz' | 'lastfm' | 'done' | 'error';
+  stage: 'idle' | 'reccobeats' | 'musicbrainz' | 'lastfm' | 'done' | 'error';
   processed: number;
   total: number;
   message: string;

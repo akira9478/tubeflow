@@ -1,7 +1,8 @@
-// Dedicated ES Module Web Worker for TubeFlow MusicBrainz / Last.fm Enrichment & Checkpoint Pipeline
+// Dedicated ES Module Web Worker for TubeFlow 2-Stage Enrichment & Checkpoint Pipeline
 // Pipeline:
-//   MusicBrainz (free, keyless, artist+alias + country/area + recording fallback, 1 req/1.1s)
-//   OR Last.fm (optional key, concurrency 3, 300ms) -> supplementary tags
+//   Stage 1: ReccoBeats Track Search (by cleaned title + artist) -> batch Audio Features (BPM/tempo, energy, danceability, valence, etc.) — free, keyless
+//   Stage 2: MusicBrainz (free, keyless, artist+alias + country/area + recording fallback, 1 req/1.1s)
+//            OR Last.fm (optional key, concurrency 3, 300ms) -> supplementary genre tags
 //   + Lockstep rule-based Mood & strict non-guessing Culture classification.
 // Checkpoint writes directly to IndexedDB (tubeflow_youtube_db) & supports pause/resume across reloads.
 
@@ -306,11 +307,160 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function chunkArray(arr, size) {
+  const chunks = [];
+  for (let i = 0; i < arr.length; i += size) {
+    chunks.push(arr.slice(i, i + size));
+  }
+  return chunks;
+}
+
 function postProgress(payload) {
   self.postMessage({ type: 'PROGRESS', ...payload });
 }
 
-// --- MusicBrainz Artist & Recording Tags (Free, Keyless, 1 req / 1.1s) ---
+// --- Stage 1: ReccoBeats Track Search + Audio Features (Free, Keyless -> BPM, Energy, Danceability, Valence) ---
+
+function normalizeMatchText(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/[\s\-_.,'"!?()[\]{}「」『』【】《》/\\&·:：]+/g, '')
+    .trim();
+}
+
+function scoreReccoCandidate(candidate, track) {
+  if (!candidate || !candidate.id) return -1;
+  const candTitle = normalizeMatchText(candidate.trackTitle);
+  const targetTitle = normalizeMatchText(track.name);
+  const candArtists = (candidate.artists || []).map((a) => normalizeMatchText(a?.name));
+  const targetArtists = [...(track.artists || []), track.channelTitle || '']
+    .map((a) => normalizeMatchText(a))
+    .filter(Boolean);
+
+  let score = 0;
+
+  if (candTitle && targetTitle) {
+    if (candTitle === targetTitle) {
+      score += 6;
+    } else if (candTitle.includes(targetTitle) || targetTitle.includes(candTitle)) {
+      score += 3;
+    }
+  }
+
+  let artistMatched = false;
+  for (const ca of candArtists) {
+    if (!ca) continue;
+    for (const ta of targetArtists) {
+      if (ca === ta || (ca.length >= 2 && ta.includes(ca)) || (ta.length >= 2 && ca.includes(ta))) {
+        artistMatched = true;
+        break;
+      }
+    }
+    if (artistMatched) break;
+  }
+  if (artistMatched) score += 5;
+
+  if (track.durationMs && candidate.durationMs) {
+    const diffMs = Math.abs(Number(candidate.durationMs) - Number(track.durationMs));
+    if (diffMs <= 12_000) score += 2;
+    else if (diffMs <= 30_000) score += 1;
+    else if (diffMs > 120_000) score -= 4;
+  }
+
+  return score;
+}
+
+async function searchReccoBeatsTrackId(track) {
+  const rawName = String(track.name || '').trim();
+  const primaryArtist = String(track.artists?.[0] || '').trim();
+  if (!rawName) return null;
+
+  // ReccoBeats /v1/track/search requires searchText length >= 3
+  const queries = [];
+  if (rawName.length >= 3) {
+    queries.push(rawName);
+  }
+  const combined = `${rawName} ${primaryArtist}`.trim();
+  if (combined.length >= 3 && !queries.includes(combined)) {
+    queries.push(combined);
+  }
+  if (queries.length === 0) return null;
+
+  for (const q of queries) {
+    try {
+      const url = `https://api.reccobeats.com/v1/track/search?searchText=${encodeURIComponent(q)}&size=10`;
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (res.status === 429) {
+        const waitSec = Number(res.headers.get('Retry-After') || '2');
+        await sleep(Math.min(waitSec, 6) * 1000);
+        continue;
+      }
+      if (!res.ok) continue;
+      const data = await res.json();
+      const list = Array.isArray(data?.content) ? data.content : Array.isArray(data) ? data : [];
+      if (list.length === 0) continue;
+
+      let best = null;
+      let bestScore = -1;
+      for (const item of list) {
+        const sc = scoreReccoCandidate(item, track);
+        if (sc > bestScore) {
+          bestScore = sc;
+          best = item;
+        }
+      }
+
+      // Require solid confidence (title + artist or exact title + close duration)
+      if (best && bestScore >= 6) {
+        return best.id;
+      }
+    } catch {
+      // Non-fatal network error; continue to fallback query
+    }
+  }
+  return null;
+}
+
+async function fetchReccoBeatsFeaturesBatch(reccoIds) {
+  const featureMap = new Map();
+  if (!reccoIds.length) return featureMap;
+  try {
+    const url = `https://api.reccobeats.com/v1/audio-features?ids=${encodeURIComponent(
+      reccoIds.join(',')
+    )}`;
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!res.ok) return featureMap;
+    const data = await res.json();
+    const list = Array.isArray(data)
+      ? data
+      : Array.isArray(data?.content)
+        ? data.content
+        : Array.isArray(data?.audio_features)
+          ? data.audio_features
+          : [];
+
+    for (const item of list) {
+      if (!item || typeof item !== 'object') continue;
+      const id = typeof item.id === 'string' ? item.id : null;
+      if (!id) continue;
+      if (typeof item.tempo === 'number' && item.tempo > 0) {
+        featureMap.set(id, {
+          energy: Number(item.energy ?? 0.5),
+          tempo: Number(item.tempo),
+          valence: Number(item.valence ?? 0.5),
+          instrumentalness: Number(item.instrumentalness ?? 0),
+          acousticness: Number(item.acousticness ?? 0.2),
+          danceability: Number(item.danceability ?? 0.5),
+        });
+      }
+    }
+  } catch {
+    // Non-fatal fallback
+  }
+  return featureMap;
+}
+
+// --- Stage 2A: MusicBrainz Artist & Recording Tags (Free, Keyless, 1 req / 1.1s) ---
 
 function sanitizeLuceneTerm(str) {
   return String(str || '')
@@ -415,7 +565,7 @@ async function fetchMusicBrainzTags(artist, trackName) {
   }
 }
 
-// --- Optional Last.fm Track Top Tags (Concurrency = 3, Interval = 300ms) ---
+// --- Stage 2B: Optional Last.fm Track Top Tags (Concurrency = 3, Interval = 300ms) ---
 
 async function fetchLastFmTags(artist, trackName) {
   if (!lastFmApiKey || !artist || !trackName) return [];
@@ -467,96 +617,148 @@ async function runEnrichmentPipeline() {
     }
 
     let processedCount = 0;
-    const useMusicBrainz = tagProvider === 'musicbrainz';
-    const useLastFm = tagProvider === 'lastfm' && Boolean(lastFmApiKey);
-    const stageName = useMusicBrainz ? 'musicbrainz' : 'lastfm';
+    const stage2Enabled =
+      tagProvider === 'musicbrainz' || (tagProvider === 'lastfm' && Boolean(lastFmApiKey));
 
-    postProgress({
-      stage: stageName,
-      processed: 0,
-      total,
-      message: useMusicBrainz
-        ? `查詢 MusicBrainz 免費曲風與國籍標籤（1 次/秒，待分析 ${total} 首）...`
-        : useLastFm
-          ? `查詢 Last.fm 社群曲風標籤（限流 3/秒，待分析 ${total} 首）...`
-          : `套用本地規則分類（共 ${total} 首）...`,
-      updatedTracks: [],
-    });
+    // ---------------------------------------------------------
+    // STAGE 1: ReccoBeats Track Search + Audio Features (BPM / Energy)
+    // ---------------------------------------------------------
+    const needAudioTracks = pendingTracks.filter((t) => (t.enrichStatus ?? 0) < 1 || !t.audio);
+    if (needAudioTracks.length > 0 && !paused) {
+      postProgress({
+        stage: 'reccobeats',
+        processed: 0,
+        total,
+        message: `階段 1/2：透過 ReccoBeats 反查 BPM 與音訊特徵（待補 ${needAudioTracks.length} 首）...`,
+        updatedTracks: [],
+      });
 
-    const checkpointBuffer = [];
-
-    if (useMusicBrainz) {
-      for (let i = 0; i < pendingTracks.length; i++) {
+      const searchChunks = chunkArray(needAudioTracks, 12);
+      for (const batch of searchChunks) {
         if (paused) break;
-        const track = pendingTracks[i];
-        const startTs = Date.now();
-        let madeNetworkCall = false;
 
-        const currentCulture = classifyCulture(
-          track.rawGenres,
-          track.artists,
-          track.name,
-          track.albumName,
-          track.audio
-        );
-        if ((track.rawGenres || []).length === 0 || currentCulture === '未分類') {
-          const mbRes = await fetchMusicBrainzTags(track.artists?.[0] || '', track.name);
-          madeNetworkCall = mbRes.madeNetworkCall;
-          if (mbRes.tags.length > 0) {
-            track.rawGenres = Array.from(new Set([...(track.rawGenres || []), ...mbRes.tags]));
-          }
-        }
-        track.moodCategory = classifyMood(
-          track.audio,
-          track.name,
-          track.albumName,
-          track.rawGenres
-        );
-        track.normalizedCulture = classifyCulture(
-          track.rawGenres,
-          track.artists,
-          track.name,
-          track.albumName,
-          track.audio
-        );
-        track.enrichStatus = 2;
-        track.updatedAt = Date.now();
-        checkpointBuffer.push(track);
-        processedCount++;
-
-        if (checkpointBuffer.length >= 5 || i + 1 >= pendingTracks.length) {
-          const toSave = checkpointBuffer.splice(0, checkpointBuffer.length);
-          await saveTracksCheckpoint(db, toSave);
-          postProgress({
-            stage: 'musicbrainz',
-            processed: processedCount,
-            total,
-            message: `MusicBrainz 曲風寫入進度（${processedCount}/${total}）`,
-            updatedTracks: toSave,
+        // Search in small concurrent slices of 2 to stay polite with rate limits
+        const matchedPairs = [];
+        for (let i = 0; i < batch.length; i += 2) {
+          if (paused) break;
+          const pair = batch.slice(i, i + 2);
+          const ids = await Promise.all(pair.map((t) => searchReccoBeatsTrackId(t)));
+          pair.forEach((track, idx) => {
+            if (ids[idx]) {
+              matchedPairs.push({ track, reccoId: ids[idx] });
+            }
           });
-        }
-
-        if (madeNetworkCall && i + 1 < pendingTracks.length && !paused) {
-          const elapsed = Date.now() - startTs;
-          if (elapsed < 1100) {
-            await sleep(1100 - elapsed);
+          if (i + 2 < batch.length && !paused) {
+            await sleep(260);
           }
         }
-      }
-    } else {
-      for (let i = 0; i < pendingTracks.length; i += 3) {
+
         if (paused) break;
-        const slice = pendingTracks.slice(i, i + 3);
-        const startTs = Date.now();
 
-        const tagLists = useLastFm
-          ? await Promise.all(slice.map((t) => fetchLastFmTags(t.artists?.[0] || '', t.name)))
-          : slice.map(() => []);
+        const featureMap =
+          matchedPairs.length > 0
+            ? await fetchReccoBeatsFeaturesBatch(matchedPairs.map((p) => p.reccoId))
+            : new Map();
+        const reccoByTrackId = new Map(matchedPairs.map((p) => [p.track.id, p.reccoId]));
 
-        slice.forEach((track, idx) => {
-          const newTags = tagLists[idx] || [];
-          if (newTags.length > 0) {
-            track.rawGenres = Array.from(new Set([...(track.rawGenres || []), ...newTags]));
+        const checkpointBatch = [];
+        for (const track of batch) {
+          const reccoId = reccoByTrackId.get(track.id);
+          const features = reccoId ? featureMap.get(reccoId) : null;
+          if (features) {
+            track.audio = features;
+          }
+          track.moodCategory = classifyMood(
+            track.audio,
+            track.name,
+            track.albumName,
+            track.rawGenres
+          );
+          track.normalizedCulture = classifyCulture(
+            track.rawGenres,
+            track.artists,
+            track.name,
+            track.albumName,
+            track.audio
+          );
+          const needsStage2 =
+            stage2Enabled &&
+            ((track.rawGenres || []).length === 0 || track.normalizedCulture === '未分類');
+          track.enrichStatus = needsStage2 ? 1 : 2;
+          track.updatedAt = Date.now();
+          checkpointBatch.push(track);
+          if (track.enrichStatus === 2) {
+            processedCount++;
+          }
+        }
+
+        await saveTracksCheckpoint(db, checkpointBatch);
+        postProgress({
+          stage: 'reccobeats',
+          processed: processedCount,
+          total,
+          message: `階段 1/2：BPM 與音訊特徵寫入斷點（已配對 ${featureMap.size}/${batch.length} 首）`,
+          updatedTracks: checkpointBatch,
+        });
+      }
+    }
+
+    if (paused) {
+      postProgress({
+        stage: 'idle',
+        processed: processedCount,
+        total,
+        message: `已暫停分析，斷點已保存於 ${processedCount}/${total}`,
+        updatedTracks: [],
+      });
+      running = false;
+      return;
+    }
+
+    // ---------------------------------------------------------
+    // STAGE 2: Community Tags (MusicBrainz 1 req/1.1s OR Last.fm 3 req/300ms)
+    // ---------------------------------------------------------
+    const needStage2Tracks = pendingTracks.filter((t) => (t.enrichStatus ?? 0) < 2);
+
+    if (needStage2Tracks.length > 0) {
+      const useMusicBrainz = tagProvider === 'musicbrainz';
+      const useLastFm = tagProvider === 'lastfm' && Boolean(lastFmApiKey);
+      const stageName = useMusicBrainz ? 'musicbrainz' : 'lastfm';
+
+      postProgress({
+        stage: stageName,
+        processed: processedCount,
+        total,
+        message: useMusicBrainz
+          ? `階段 2/2：查詢 MusicBrainz 免費曲風與國籍標籤（1 次/秒，待補 ${needStage2Tracks.length} 首）...`
+          : useLastFm
+            ? `階段 2/2：查詢 Last.fm 社群曲風標籤（限流 3/秒，待補 ${needStage2Tracks.length} 首）...`
+            : `階段 2/2：套用本地規則分類（共 ${needStage2Tracks.length} 首）...`,
+        updatedTracks: [],
+      });
+
+      const checkpointBuffer = [];
+
+      if (useMusicBrainz) {
+        for (let i = 0; i < needStage2Tracks.length; i++) {
+          if (paused) break;
+          const track = needStage2Tracks[i];
+          const startTs = Date.now();
+          let madeNetworkCall = false;
+
+          const currentCulture = classifyCulture(
+            track.rawGenres,
+            track.artists,
+            track.name,
+            track.albumName,
+            track.audio
+          );
+          if ((track.rawGenres || []).length === 0 || currentCulture === '未分類') {
+            const mbRes = await fetchMusicBrainzTags(track.artists?.[0] || '', track.name);
+            madeNetworkCall = mbRes.madeNetworkCall;
+            if (mbRes.tags.length > 0) {
+              track.rawGenres = Array.from(new Set([...(track.rawGenres || []), ...mbRes.tags]));
+            }
           }
           track.moodCategory = classifyMood(
             track.audio,
@@ -575,24 +777,77 @@ async function runEnrichmentPipeline() {
           track.updatedAt = Date.now();
           checkpointBuffer.push(track);
           processedCount++;
-        });
 
-        if (checkpointBuffer.length >= 12 || i + 3 >= pendingTracks.length) {
-          const toSave = checkpointBuffer.splice(0, checkpointBuffer.length);
-          await saveTracksCheckpoint(db, toSave);
-          postProgress({
-            stage: 'lastfm',
-            processed: processedCount,
-            total,
-            message: `社群標籤與分類進度（${processedCount}/${total}）`,
-            updatedTracks: toSave,
-          });
+          if (checkpointBuffer.length >= 5 || i + 1 >= needStage2Tracks.length) {
+            const toSave = checkpointBuffer.splice(0, checkpointBuffer.length);
+            await saveTracksCheckpoint(db, toSave);
+            postProgress({
+              stage: 'musicbrainz',
+              processed: processedCount,
+              total,
+              message: `階段 2/2：MusicBrainz 曲風寫入進度（${processedCount}/${total}）`,
+              updatedTracks: toSave,
+            });
+          }
+
+          if (madeNetworkCall && i + 1 < needStage2Tracks.length && !paused) {
+            const elapsed = Date.now() - startTs;
+            if (elapsed < 1100) {
+              await sleep(1100 - elapsed);
+            }
+          }
         }
+      } else {
+        for (let i = 0; i < needStage2Tracks.length; i += 3) {
+          if (paused) break;
+          const slice = needStage2Tracks.slice(i, i + 3);
+          const startTs = Date.now();
 
-        if (useLastFm && i + 3 < pendingTracks.length) {
-          const elapsed = Date.now() - startTs;
-          if (elapsed < 300) {
-            await sleep(300 - elapsed);
+          const tagLists = useLastFm
+            ? await Promise.all(slice.map((t) => fetchLastFmTags(t.artists?.[0] || '', t.name)))
+            : slice.map(() => []);
+
+          slice.forEach((track, idx) => {
+            const newTags = tagLists[idx] || [];
+            if (newTags.length > 0) {
+              track.rawGenres = Array.from(new Set([...(track.rawGenres || []), ...newTags]));
+            }
+            track.moodCategory = classifyMood(
+              track.audio,
+              track.name,
+              track.albumName,
+              track.rawGenres
+            );
+            track.normalizedCulture = classifyCulture(
+              track.rawGenres,
+              track.artists,
+              track.name,
+              track.albumName,
+              track.audio
+            );
+            track.enrichStatus = 2;
+            track.updatedAt = Date.now();
+            checkpointBuffer.push(track);
+            processedCount++;
+          });
+
+          if (checkpointBuffer.length >= 12 || i + 3 >= needStage2Tracks.length) {
+            const toSave = checkpointBuffer.splice(0, checkpointBuffer.length);
+            await saveTracksCheckpoint(db, toSave);
+            postProgress({
+              stage: 'lastfm',
+              processed: processedCount,
+              total,
+              message: `階段 2/2：社群標籤與分類進度（${processedCount}/${total}）`,
+              updatedTracks: toSave,
+            });
+          }
+
+          if (useLastFm && i + 3 < needStage2Tracks.length) {
+            const elapsed = Date.now() - startTs;
+            if (elapsed < 300) {
+              await sleep(300 - elapsed);
+            }
           }
         }
       }
@@ -604,7 +859,7 @@ async function runEnrichmentPipeline() {
       total,
       message: paused
         ? `已暫停分析，斷點保存於 ${processedCount}/${total}`
-        : `分析完成，共完成 ${processedCount} 首曲目標籤分類`,
+        : `分析完成，共完成 ${processedCount} 首曲目 BPM 與曲風分類`,
       updatedTracks: [],
     });
   } catch (err) {

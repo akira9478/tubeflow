@@ -30,12 +30,13 @@ On first load when empty, `initializeLocalFirstStore()` seeds 20 cross-cultural 
   - `fetchYouTubeMusicCharts`: Fetches regional YouTube Music trending charts (`chart=mostPopular&videoCategoryId=10`).
   - `searchYouTubeTrack`: Resolves AI-discovered or soramimi-identified songs to playable embeddable YouTube tracks.
 
-## 3. Background Enrichment Worker (`src/workers/enrich.worker.js`)
+## 3. Two-Stage Background Enrichment Worker (`src/workers/enrich.worker.js`)
 
 Instantiated in `src/App.tsx` via `new Worker(new URL('./workers/enrich.worker.js', import.meta.url), { type: 'module' })`. Writes checkpoints directly to IndexedDB `tubeflow_youtube_db` (`tracks_master`) and supports `START` and `PAUSE` messages:
 
-1. **Tag Enrichment (`musicbrainz` / `lastfm` / `none`)**: Configurable via `tubeflow_tag_provider` (`musicbrainz` default free keyless). For `musicbrainz`, queries `https://musicbrainz.org/ws/2/artist` (with in-memory per-artist cache & localized alias support + `country`/`area` mapping) and falls back to `recording` at 1 req / 1.1s with `503` backoff, checkpointing every 5 tracks.
-2. **Classification**: Filters noisy tags, runs `classifyMood` (supports both audio features and genre/title heuristics when `audio` is `null`) + strict non-guessing `classifyCulture` (`6` cultures including `'未分類'`), and sets `enrichStatus = 2`.
+1. **Stage 1 (`reccobeats`)**: Searches free keyless `GET https://api.reccobeats.com/v1/track/search?searchText=...` using cleaned `track.name` + `artists[0]`, scores title/artist/duration similarity, and batch-fetches `GET https://api.reccobeats.com/v1/audio-features?ids=...` to populate `tempo` (BPM), `energy`, `valence`, `danceability`, `acousticness`, `instrumentalness`.
+2. **Stage 2 (`musicbrainz` / `lastfm` / `none`)**: Configurable via `tubeflow_tag_provider` (`musicbrainz` default free keyless). For `musicbrainz`, queries `https://musicbrainz.org/ws/2/artist` (with in-memory per-artist cache & localized alias support + `country`/`area` mapping) and falls back to `recording` at 1 req / 1.1s with `503` backoff, checkpointing every 5 tracks.
+3. **Classification**: Filters noisy tags, runs `classifyMood` (supports both audio features and genre/title heuristics when `audio` is `null`) + strict non-guessing `classifyCulture` (`6` cultures including `'未分類'`), and sets `enrichStatus = 2`.
 
 ## 4. Faceted Intersection Filter Engine (`src/utils/filterEngine.ts`)
 

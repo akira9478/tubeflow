@@ -131,7 +131,7 @@ export function QueuePlayerPanel({
   const showMiniVideo = Boolean(activeTrack && displayMode === 'video');
 
   return (
-    <aside className="flex flex-col h-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] overflow-hidden">
+    <aside className="flex flex-col h-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] overflow-hidden">
       {/* Player Section */}
       <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-3">
         <div className="flex items-center justify-between gap-2">
@@ -147,7 +147,7 @@ export function QueuePlayerPanel({
                 target="_blank"
                 rel="noreferrer"
                 title="在 YouTube 開啟此影片"
-                className="h-7 px-2 inline-flex items-center gap-1 text-[11px] font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 whitespace-nowrap"
+                className="h-7 px-2 inline-flex items-center gap-1 text-[11px] font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:border-red-500 hover:text-red-600 dark:hover:text-red-400 whitespace-nowrap"
               >
                 <ExternalLink className="w-3 h-3" />
                 YouTube
@@ -157,16 +157,16 @@ export function QueuePlayerPanel({
               type="button"
               onClick={onToggleDisplayMode}
               title={displayMode === 'video' ? '切換為純封面模式（背景持續播放不中斷）' : '切換為迷你影片模式'}
-              className="h-7 px-2 inline-flex items-center gap-1 text-[11px] font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 whitespace-nowrap cursor-pointer"
+              className="h-7 px-2 inline-flex items-center gap-1 text-[11px] font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-red-500 hover:text-red-600 dark:hover:text-red-400 whitespace-nowrap cursor-pointer"
             >
               {displayMode === 'video' ? (
                 <>
-                  <Disc3 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                  <Disc3 className="w-3 h-3 text-red-600 dark:text-red-400" />
                   純封面
                 </>
               ) : (
                 <>
-                  <Video className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                  <Video className="w-3 h-3 text-red-600 dark:text-red-400" />
                   迷你影片
                 </>
               )}
@@ -203,13 +203,13 @@ export function QueuePlayerPanel({
 
         {/* Track Card + Transport Controls */}
         {!activeTrack ? (
-          <div className="py-8 px-4 rounded-md bg-[#F6F7F9] dark:bg-[#0B0E11] border border-dashed border-slate-200 dark:border-slate-800 text-center">
+          <div className="py-8 px-4 rounded-md bg-[#F8F8FA] dark:bg-[#0F0F0F] border border-dashed border-slate-200 dark:border-slate-800 text-center">
             <p className="text-xs text-slate-500 dark:text-slate-400">
               佇列目前為空，請從左側點擊曲目或加入篩選結果開始播放。
             </p>
           </div>
         ) : (
-          <div className="rounded-lg bg-[#F6F7F9] dark:bg-[#0B0E11] border border-slate-200 dark:border-slate-800 p-3.5 space-y-3">
+          <div className="rounded-lg bg-[#F8F8FA] dark:bg-[#0F0F0F] border border-slate-200 dark:border-slate-800 p-3.5 space-y-3">
             {/* Compact Track Info (shown with Cover in cover-only mode, or crisp title row under mini-video) */}
             <div className="flex items-center gap-3">
               {displayMode === 'cover' && (
@@ -245,7 +245,7 @@ export function QueuePlayerPanel({
                 onChange={(e) => setSeekingMs(Number(e.target.value))}
                 onPointerUp={(e) => commitSeek(Number(e.currentTarget.value))}
                 onKeyUp={(e) => commitSeek(Number(e.currentTarget.value))}
-                className="w-full accent-emerald-600 h-1.5 cursor-pointer"
+                className="w-full accent-red-600 h-1.5 cursor-pointer"
               />
               <div className="flex items-center justify-between text-[11px] font-mono-nums text-slate-500 dark:text-slate-400">
                 <span>{formatMs(displayedPositionMs)}</span>
@@ -273,7 +273,7 @@ export function QueuePlayerPanel({
                   type="button"
                   onClick={onTogglePlay}
                   aria-label={isPlaying ? '暫停' : '播放'}
-                  className="w-9 h-9 rounded-full bg-emerald-700 dark:bg-emerald-500 text-white dark:text-slate-950 flex items-center justify-center hover:opacity-90 transition-opacity cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-red-600 dark:bg-red-600 text-white flex items-center justify-center hover:opacity-90 transition-opacity cursor-pointer"
                 >
                   {isPlaying ? (
                     <Pause className="w-4 h-4 fill-current" />
@@ -297,7 +297,7 @@ export function QueuePlayerPanel({
                   type="button"
                   onClick={onToggleMute}
                   aria-label={isMuted || volume === 0 ? '取消靜音' : '靜音'}
-                  className="p-1 text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                  className="p-1 text-slate-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                 >
                   {isMuted || volume === 0 ? (
                     <VolumeX className="w-3.5 h-3.5" />
@@ -312,7 +312,7 @@ export function QueuePlayerPanel({
                   max={100}
                   value={isMuted ? 0 : volume}
                   onChange={(e) => onSetVolume(Number(e.target.value))}
-                  className="w-14 accent-emerald-600 h-1 cursor-pointer"
+                  className="w-14 accent-red-600 h-1 cursor-pointer"
                 />
               </div>
             </div>
@@ -326,7 +326,7 @@ export function QueuePlayerPanel({
       </div>
 
       {/* Queue Controls Header */}
-      <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-[#F6F7F9]/60 dark:bg-[#0B0E11]/40">
+      <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-[#F8F8FA]/60 dark:bg-[#0F0F0F]/40">
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
             自訂播放佇列
@@ -342,7 +342,7 @@ export function QueuePlayerPanel({
             disabled={queue.trackIds.length === 0}
             onClick={onExportPlaylist}
             title="將目前自訂佇列一鍵存成 YouTube / YouTube Music 歌單"
-            className="h-7 px-2 inline-flex items-center gap-1 text-xs font-medium rounded border border-emerald-600/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 whitespace-nowrap cursor-pointer disabled:opacity-40"
+            className="h-7 px-2 inline-flex items-center gap-1 text-xs font-medium rounded border border-red-600/50 text-red-600 dark:text-red-400 hover:bg-red-500/10 whitespace-nowrap cursor-pointer disabled:opacity-40"
           >
             <ListMusic className="w-3 h-3" />
             存成歌單
@@ -351,7 +351,7 @@ export function QueuePlayerPanel({
             type="button"
             disabled={queue.trackIds.length < 2}
             onClick={onShuffle}
-            className="h-7 px-2 inline-flex items-center gap-1 text-xs font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 whitespace-nowrap cursor-pointer disabled:opacity-40"
+            className="h-7 px-2 inline-flex items-center gap-1 text-xs font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-red-500 hover:text-red-600 dark:hover:text-red-400 whitespace-nowrap cursor-pointer disabled:opacity-40"
           >
             <Shuffle className="w-3 h-3" />
             洗牌
@@ -391,9 +391,9 @@ export function QueuePlayerPanel({
                 onDragEnd={handleDragEnd}
                 className={`group flex items-center gap-2 px-3 py-2 transition-colors select-none ${
                   isCurrent
-                    ? 'bg-emerald-500/10 dark:bg-emerald-500/15'
-                    : 'hover:bg-slate-50 dark:hover:bg-[#1A2029]'
-                } ${isDragTarget ? 'border-t-2 border-t-emerald-500' : ''} ${
+                    ? 'bg-red-500/10 dark:bg-red-500/15'
+                    : 'hover:bg-slate-50 dark:hover:bg-[#242424]'
+                } ${isDragTarget ? 'border-t-2 border-t-red-500' : ''} ${
                   dragIndex === index ? 'opacity-45' : ''
                 }`}
               >
@@ -410,7 +410,7 @@ export function QueuePlayerPanel({
                   className="w-5 text-[11px] font-mono-nums text-right shrink-0 cursor-pointer text-slate-400"
                 >
                   {isCurrent ? (
-                    <Play className="w-3 h-3 text-emerald-600 dark:text-emerald-400 fill-current ml-auto" />
+                    <Play className="w-3 h-3 text-red-600 dark:text-red-400 fill-current ml-auto" />
                   ) : (
                     index + 1
                   )}
@@ -431,7 +431,7 @@ export function QueuePlayerPanel({
                     <p
                       className={`text-xs font-medium truncate ${
                         isCurrent
-                          ? 'text-emerald-700 dark:text-emerald-400'
+                          ? 'text-red-600 dark:text-red-400'
                           : 'text-slate-900 dark:text-slate-100'
                       }`}
                     >
@@ -452,7 +452,7 @@ export function QueuePlayerPanel({
                       onClick={() => onMoveToNext(index)}
                       title="移至下一首插播"
                       aria-label={`將 ${track.name} 移至下一首`}
-                      className="p-1 rounded text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                      className="p-1 rounded text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                     >
                       <ListEnd className="w-3.5 h-3.5" />
                     </button>

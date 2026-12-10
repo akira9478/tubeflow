@@ -594,17 +594,17 @@ export function SmartRecommendTab({
     <div className="space-y-5">
       {/* Sub-view Segmented Control */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center p-1 rounded-lg bg-slate-200/70 dark:bg-[#13171D] border border-slate-200 dark:border-slate-800">
+        <div className="inline-flex items-center p-1 rounded-lg bg-slate-200/70 dark:bg-[#181818] border border-slate-200 dark:border-slate-800">
           <button
             type="button"
             onClick={() => setSection('local')}
             className={`px-3 py-1.5 text-xs font-medium rounded-md inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               section === 'local'
-                ? 'bg-white dark:bg-[#1A2029] text-slate-900 dark:text-slate-100 shadow-xs'
+                ? 'bg-white dark:bg-[#242424] text-slate-900 dark:text-slate-100 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
-            <Compass className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <Compass className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
             本地組合
           </button>
           <button
@@ -612,11 +612,11 @@ export function SmartRecommendTab({
             onClick={() => setSection('ai')}
             className={`px-3 py-1.5 text-xs font-medium rounded-md inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               section === 'ai'
-                ? 'bg-white dark:bg-[#1A2029] text-slate-900 dark:text-slate-100 shadow-xs'
+                ? 'bg-white dark:bg-[#242424] text-slate-900 dark:text-slate-100 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <Sparkles className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
             AI 組合
           </button>
         </div>
@@ -628,9 +628,9 @@ export function SmartRecommendTab({
 
       {/* Non-Disruptive Inline YouTube Preview Bar (does not touch active playback queue) */}
       {previewTrack && (
-        <div className="rounded-lg border border-emerald-500/40 bg-white dark:bg-[#13171D] p-3 space-y-2 shadow-sm">
+        <div className="rounded-lg border border-red-500/40 bg-white dark:bg-[#181818] p-3 space-y-2 shadow-sm">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400 truncate">
+            <span className="inline-flex items-center gap-1.5 font-medium text-red-600 dark:text-red-400 truncate">
               <Headphones className="w-3.5 h-3.5 shrink-0" />
               試聽模式（不影響目前播放佇列）：{previewTrack.name}
             </span>
@@ -659,7 +659,7 @@ export function SmartRecommendTab({
       {section === 'local' ? (
         /* ==================== LOCAL MIXES ==================== */
         localMixes.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] p-10 text-center text-xs text-slate-500">
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] p-10 text-center text-xs text-slate-500">
             目前來源池沒有曲目，請先同步或勾選至少一個來源清單。
           </div>
         ) : (
@@ -677,7 +677,7 @@ export function SmartRecommendTab({
               return (
                 <div
                   key={mix.id}
-                  className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] p-4 flex flex-col justify-between gap-3.5"
+                  className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] p-4 flex flex-col justify-between gap-3.5"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
@@ -695,7 +695,7 @@ export function SmartRecommendTab({
                     </div>
 
                     {/* Preview top 4 tracks */}
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800/70 rounded-md border border-slate-100 dark:border-slate-800/80 bg-[#F6F7F9]/60 dark:bg-[#0B0E11]/60 px-2.5">
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800/70 rounded-md border border-slate-100 dark:border-slate-800/80 bg-[#F8F8FA]/60 dark:bg-[#0F0F0F]/60 px-2.5">
                       {mix.tracks.slice(0, 4).map((t) => (
                         <div key={t.id} className="flex items-center gap-2.5 py-2">
                           <TrackCover
@@ -719,7 +719,7 @@ export function SmartRecommendTab({
                               onClick={() => setPreviewTrack({ id: t.id, name: t.name })}
                               title="獨立試聽（不影響目前佇列）"
                               aria-label={`試聽 ${t.name}`}
-                              className="p-1 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                              className="p-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                             >
                               <Headphones className="w-3.5 h-3.5" />
                             </button>
@@ -728,7 +728,7 @@ export function SmartRecommendTab({
                               onClick={() => onPlayNext(t.id)}
                               title="插播下一首"
                               aria-label={`插播下一首 ${t.name}`}
-                              className="p-1 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                              className="p-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                             >
                               <ListEnd className="w-3.5 h-3.5" />
                             </button>
@@ -743,7 +743,7 @@ export function SmartRecommendTab({
                     <button
                       type="button"
                       onClick={() => onExportToYouTube(ids, mix.title)}
-                      className="h-8 px-2.5 inline-flex items-center gap-1 text-xs font-medium rounded-md border border-emerald-600/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 whitespace-nowrap cursor-pointer"
+                      className="h-8 px-2.5 inline-flex items-center gap-1 text-xs font-medium rounded-md border border-red-600/50 text-red-600 dark:text-red-400 hover:bg-red-500/10 whitespace-nowrap cursor-pointer"
                     >
                       <ListMusic className="w-3.5 h-3.5" />
                       存成歌單
@@ -751,7 +751,7 @@ export function SmartRecommendTab({
                     <button
                       type="button"
                       onClick={() => onAddToQueue(ids, false)}
-                      className="h-8 px-2.5 inline-flex items-center gap-1 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-500 whitespace-nowrap cursor-pointer"
+                      className="h-8 px-2.5 inline-flex items-center gap-1 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 whitespace-nowrap cursor-pointer"
                     >
                       <ListPlus className="w-3.5 h-3.5" />
                       加入佇列
@@ -759,7 +759,7 @@ export function SmartRecommendTab({
                     <button
                       type="button"
                       onClick={() => onAddToQueue(ids, true, true)}
-                      className="h-8 px-3 inline-flex items-center gap-1 text-xs font-medium rounded-md bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 whitespace-nowrap cursor-pointer"
+                      className="h-8 px-3 inline-flex items-center gap-1 text-xs font-medium rounded-md bg-red-600 dark:bg-red-600 text-white hover:bg-red-600 whitespace-nowrap cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />
                       立即連播
@@ -774,9 +774,9 @@ export function SmartRecommendTab({
         /* ==================== AI CURATION ==================== */
         <div className="space-y-4">
           {/* Collapsible AI Provider & API Key Bar (stored locally in browser localStorage only) */}
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] overflow-hidden text-xs">
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] overflow-hidden text-xs">
             <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1 p-0.5 rounded-md bg-[#F6F7F9] dark:bg-[#0B0E11] border border-slate-200 dark:border-slate-800">
+              <div className="inline-flex items-center gap-1 p-0.5 rounded-md bg-[#F8F8FA] dark:bg-[#0F0F0F] border border-slate-200 dark:border-slate-800">
                 {(['gemini', 'claude', 'openai'] as AiProvider[]).map((prov) => (
                   <button
                     key={prov}
@@ -784,7 +784,7 @@ export function SmartRecommendTab({
                     onClick={() => handleSwitchProvider(prov)}
                     className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
                       aiProvider === prov
-                        ? 'bg-emerald-700 dark:bg-emerald-600 text-white'
+                        ? 'bg-red-600 dark:bg-red-600 text-white'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100'
                     }`}
                   >
@@ -796,9 +796,9 @@ export function SmartRecommendTab({
               <button
                 type="button"
                 onClick={() => setShowKeyBox((v) => !v)}
-                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
               >
-                <KeyRound className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <KeyRound className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
                 {apiKey.trim() ? 'API Key 已儲存（修改）' : `設定 ${PROVIDER_META[aiProvider].label} Key`}
                 {showKeyBox ? (
                   <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
@@ -809,19 +809,19 @@ export function SmartRecommendTab({
             </div>
 
             {showKeyBox && (
-              <div className="px-4 pb-3.5 pt-2 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2 bg-[#F6F7F9]/60 dark:bg-[#0B0E11]/60">
+              <div className="px-4 pb-3.5 pt-2 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2 bg-[#F8F8FA]/60 dark:bg-[#0F0F0F]/60">
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     type="password"
                     value={apiKey}
                     onChange={(e) => setApiKeyState(e.target.value)}
                     placeholder={PROVIDER_META[aiProvider].placeholder}
-                    className="flex-1 min-w-[200px] h-8 px-2.5 font-mono-nums text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+                    className="flex-1 min-w-[200px] h-8 px-2.5 font-mono-nums text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-red-500"
                   />
                   <button
                     type="button"
                     onClick={handleSaveApiKey}
-                    className="h-8 px-3 rounded-md bg-emerald-700 dark:bg-emerald-600 text-white font-medium hover:bg-emerald-600 cursor-pointer"
+                    className="h-8 px-3 rounded-md bg-red-600 dark:bg-red-600 text-white font-medium hover:bg-red-600 cursor-pointer"
                   >
                     儲存 Key
                   </button>
@@ -829,7 +829,7 @@ export function SmartRecommendTab({
                     href={PROVIDER_META[aiProvider].keyUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap"
+                    className="inline-flex items-center gap-1 text-red-600 dark:text-red-400 hover:underline whitespace-nowrap"
                   >
                     {PROVIDER_META[aiProvider].keyLinkText}
                     <ExternalLink className="w-3 h-3" />
@@ -841,7 +841,7 @@ export function SmartRecommendTab({
               </div>
             )}
 
-            <div className="px-4 py-2 border-t border-slate-100 dark:border-slate-800/70 bg-[#F6F7F9]/50 dark:bg-[#0B0E11]/50 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="px-4 py-2 border-t border-slate-100 dark:border-slate-800/70 bg-[#F8F8FA]/50 dark:bg-[#0F0F0F]/50 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
               <span className="font-mono-nums">
                 今日已呼叫 {dailyUsage.requests} 次 · 累積 {dailyUsage.totalTokens.toLocaleString()} tokens
                 {dailyUsage.lastModel ? ` · 最近模型 ${dailyUsage.lastModel}` : ''}
@@ -850,7 +850,7 @@ export function SmartRecommendTab({
                 href={PROVIDER_META[aiProvider].usageUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap"
+                className="inline-flex items-center gap-1 text-red-600 dark:text-red-400 hover:underline whitespace-nowrap"
               >
                 查看官方用量與額度
                 <ExternalLink className="w-3 h-3" />
@@ -861,17 +861,17 @@ export function SmartRecommendTab({
           {/* AI Prompt + Local Tag Picker Form */}
           <form
             onSubmit={handleRunAiRecommend}
-            className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] p-4 space-y-4 text-xs"
+            className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] p-4 space-y-4 text-xs"
           >
             {/* Mode Switcher: From My Library vs Discover New Tracks vs Identify Single Song */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-md bg-[#F6F7F9] dark:bg-[#0B0E11] border border-slate-200 dark:border-slate-800">
+              <div className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-md bg-[#F8F8FA] dark:bg-[#0F0F0F] border border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setAiMode('library')}
                   className={`px-2.5 py-1.5 rounded font-medium transition-colors cursor-pointer ${
                     aiMode === 'library'
-                      ? 'bg-emerald-700 dark:bg-emerald-600 text-white'
+                      ? 'bg-red-600 dark:bg-red-600 text-white'
                       : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
@@ -882,7 +882,7 @@ export function SmartRecommendTab({
                   onClick={() => setAiMode('discover')}
                   className={`px-2.5 py-1.5 rounded font-medium transition-colors cursor-pointer ${
                     aiMode === 'discover'
-                      ? 'bg-emerald-700 dark:bg-emerald-600 text-white'
+                      ? 'bg-red-600 dark:bg-red-600 text-white'
                       : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
@@ -893,7 +893,7 @@ export function SmartRecommendTab({
                   onClick={() => setAiMode('identify')}
                   className={`px-2.5 py-1.5 rounded font-medium transition-colors cursor-pointer ${
                     aiMode === 'identify'
-                      ? 'bg-emerald-700 dark:bg-emerald-600 text-white'
+                      ? 'bg-red-600 dark:bg-red-600 text-white'
                       : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
@@ -911,7 +911,7 @@ export function SmartRecommendTab({
                       setSelectedModel(e.target.value);
                       setSelectedAiModel(aiProvider, e.target.value);
                     }}
-                    className="h-7 px-2 rounded border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] font-mono-nums text-[11px] max-w-[170px]"
+                    className="h-7 px-2 rounded border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] font-mono-nums text-[11px] max-w-[170px]"
                   >
                     <option value="auto">自動（預設推薦）</option>
                     {availableModels.map((m) => (
@@ -926,7 +926,7 @@ export function SmartRecommendTab({
                     onClick={handleLoadModels}
                     title={`向 ${PROVIDER_META[aiProvider].label} 讀取可用的最新模型清單`}
                     aria-label="重新載入可用模型"
-                    className="h-7 px-1.5 rounded border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer disabled:opacity-50"
+                    className="h-7 px-1.5 rounded border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3 h-3 ${loadingModels ? 'animate-spin' : ''}`} />
                   </button>
@@ -938,7 +938,7 @@ export function SmartRecommendTab({
                     <select
                       value={targetCount}
                       onChange={(e) => setTargetCount(Number(e.target.value))}
-                      className="h-7 px-2 rounded border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] font-mono-nums"
+                      className="h-7 px-2 rounded border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] font-mono-nums"
                     >
                       <option value={10}>10 首</option>
                       <option value={15}>15 首</option>
@@ -966,7 +966,7 @@ export function SmartRecommendTab({
                       setSelectedMoods([]);
                       setSelectedTags([]);
                     }}
-                    className="text-[11px] text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                    className="text-[11px] text-slate-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                   >
                     清除已選標籤
                   </button>
@@ -984,8 +984,8 @@ export function SmartRecommendTab({
                       onClick={() => toggleCulture(item.value)}
                       className={`px-2.5 py-1 rounded-md border font-medium transition-colors cursor-pointer ${
                         active
-                          ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600'
-                          : 'bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-emerald-500/70'
+                          ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600'
+                          : 'bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-red-500/70'
                       }`}
                     >
                       {item.value}{' '}
@@ -1002,8 +1002,8 @@ export function SmartRecommendTab({
                       onClick={() => toggleMood(item.value)}
                       className={`px-2.5 py-1 rounded-md border font-medium transition-colors cursor-pointer ${
                         active
-                          ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600'
-                          : 'bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-emerald-500/70'
+                          ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600'
+                          : 'bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-red-500/70'
                       }`}
                     >
                       {item.value}{' '}
@@ -1022,7 +1022,7 @@ export function SmartRecommendTab({
                       <button
                         type="button"
                         onClick={() => setShowAllLocalTags((v) => !v)}
-                        className="hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                        className="hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                       >
                         {showAllLocalTags
                           ? '收合標籤'
@@ -1043,8 +1043,8 @@ export function SmartRecommendTab({
                           onClick={() => toggleTag(item.tag)}
                           className={`px-2 py-0.5 rounded border text-[11px] font-medium transition-colors cursor-pointer ${
                             active
-                              ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600'
-                              : 'bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-emerald-500/70'
+                              ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600'
+                              : 'bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-red-500/70'
                           }`}
                         >
                           {item.tag} <span className="font-mono-nums opacity-70">({item.count})</span>
@@ -1077,7 +1077,7 @@ export function SmartRecommendTab({
                     ? '貼上網路看到的空耳歌詞、諧音發音、MV 畫面或出處線索...'
                     : '例如：下雨天晚上開車聽的微憂鬱歌曲，前幾首舒緩、後面慢慢變輕快...'
                 }
-                className="w-full p-2.5 text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500 resize-none"
+                className="w-full p-2.5 text-xs rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-red-500 resize-none"
               />
               <div className="flex flex-wrap gap-1.5">
                 {(aiMode === 'identify' ? IDENTIFY_SUGGESTIONS : PROMPT_SUGGESTIONS).map((s) => (
@@ -1085,7 +1085,7 @@ export function SmartRecommendTab({
                     key={s}
                     type="button"
                     onClick={() => setPrompt(s)}
-                    className="px-2 py-1 text-[11px] rounded border border-slate-200/80 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:border-emerald-500/60 hover:text-emerald-700 dark:hover:text-emerald-400 cursor-pointer"
+                    className="px-2 py-1 text-[11px] rounded border border-slate-200/80 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:border-red-500/60 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                   >
                     {s}
                   </button>
@@ -1115,7 +1115,7 @@ export function SmartRecommendTab({
               <button
                 type="submit"
                 disabled={aiLoading}
-                className="h-9 px-4 inline-flex items-center gap-1.5 rounded-md bg-emerald-700 dark:bg-emerald-600 text-white font-medium hover:bg-emerald-600 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                className="h-9 px-4 inline-flex items-center gap-1.5 rounded-md bg-red-600 dark:bg-red-600 text-white font-medium hover:bg-red-600 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
               >
                 {aiLoading ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1135,11 +1135,11 @@ export function SmartRecommendTab({
 
           {/* AI Recommendation Results */}
           {aiResult && (
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] overflow-hidden">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] overflow-hidden">
               <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <Sparkles className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
                     <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                       {aiResult.playlistName}
                     </h3>
@@ -1194,7 +1194,7 @@ export function SmartRecommendTab({
                     <button
                       type="button"
                       onClick={() => onExportToYouTube(aiPlayableIds, aiResult.playlistName)}
-                      className="h-8 px-2.5 inline-flex items-center gap-1 text-xs font-medium rounded-md border border-emerald-600/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 whitespace-nowrap cursor-pointer"
+                      className="h-8 px-2.5 inline-flex items-center gap-1 text-xs font-medium rounded-md border border-red-600/50 text-red-600 dark:text-red-400 hover:bg-red-500/10 whitespace-nowrap cursor-pointer"
                     >
                       <ListMusic className="w-3.5 h-3.5" />
                       存成歌單
@@ -1202,7 +1202,7 @@ export function SmartRecommendTab({
                     <button
                       type="button"
                       onClick={() => onAddToQueue(aiPlayableIds, false)}
-                      className="h-8 px-2.5 inline-flex items-center gap-1 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-500 whitespace-nowrap cursor-pointer"
+                      className="h-8 px-2.5 inline-flex items-center gap-1 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-red-500 whitespace-nowrap cursor-pointer"
                     >
                       <ListPlus className="w-3.5 h-3.5" />
                       加入佇列
@@ -1210,7 +1210,7 @@ export function SmartRecommendTab({
                     <button
                       type="button"
                       onClick={() => onAddToQueue(aiPlayableIds, true, true)}
-                      className="h-8 px-3 inline-flex items-center gap-1 text-xs font-medium rounded-md bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 whitespace-nowrap cursor-pointer"
+                      className="h-8 px-3 inline-flex items-center gap-1 text-xs font-medium rounded-md bg-red-600 dark:bg-red-600 text-white hover:bg-red-600 whitespace-nowrap cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />
                       立即連播
@@ -1240,7 +1240,7 @@ export function SmartRecommendTab({
                           </span>
                         </p>
                         {item.badge && (
-                          <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 shrink-0">
+                          <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-red-500/15 text-red-600 dark:text-red-400 shrink-0">
                             {item.badge}
                           </span>
                         )}
@@ -1250,7 +1250,7 @@ export function SmartRecommendTab({
                           對應原文：{item.matchedLyric}
                         </p>
                       )}
-                      <p className="text-[11px] text-emerald-700/90 dark:text-emerald-400/90 mt-0.5 leading-snug">
+                      <p className="text-[11px] text-red-600/90 dark:text-red-400/90 mt-0.5 leading-snug">
                         {item.reason}
                       </p>
                     </div>
@@ -1265,7 +1265,7 @@ export function SmartRecommendTab({
                             }
                             title="獨立試聽（不影響目前佇列）"
                             aria-label={`試聽 ${item.name}`}
-                            className="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                            className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                           >
                             <Headphones className="w-3.5 h-3.5" />
                           </button>
@@ -1274,7 +1274,7 @@ export function SmartRecommendTab({
                             onClick={() => onPlayNext(item.track!.id)}
                             title="插播下一首"
                             aria-label={`插播下一首 ${item.name}`}
-                            className="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                            className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                           >
                             <ListEnd className="w-3.5 h-3.5" />
                           </button>
@@ -1283,7 +1283,7 @@ export function SmartRecommendTab({
                             onClick={() => onAddToQueue([item.track!.id], false)}
                             title="加入佇列尾端"
                             aria-label={`將 ${item.name} 加入佇列`}
-                            className="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                            className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                           >
                             <ListPlus className="w-3.5 h-3.5" />
                           </button>
@@ -1296,7 +1296,7 @@ export function SmartRecommendTab({
                           target="_blank"
                           rel="noreferrer"
                           title="在 YouTube Music 搜尋此曲"
-                          className="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400"
+                          className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                         </a>

@@ -152,13 +152,13 @@ export function KaraokeLyricsBar({
       aria-label="卡拉 OK 即時歌詞"
       className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[min(94vw,860px)] pointer-events-none"
     >
-      <div className="pointer-events-auto rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white/94 dark:bg-[#0E1319]/94 backdrop-blur-md shadow-2xl px-5 sm:px-7 py-3.5">
+      <div className="pointer-events-auto rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white/94 dark:bg-[#141416]/94 backdrop-blur-md shadow-2xl px-5 sm:px-7 py-3.5">
         {/* Top micro-header: track info + timing offset + close */}
         <div className="flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 mb-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <Music2
               className={`w-3.5 h-3.5 shrink-0 ${
-                isPlaying ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
+                isPlaying ? 'text-red-600 dark:text-red-400' : 'text-slate-400'
               }`}
             />
             <span className="truncate font-medium text-slate-700 dark:text-slate-200">
@@ -176,7 +176,7 @@ export function KaraokeLyricsBar({
                   type="button"
                   onClick={() => setOffsetMs((v) => v - 500)}
                   aria-label="歌詞提前 0.5 秒"
-                  className="p-0.5 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                  className="p-0.5 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                 >
                   <Minus className="w-3 h-3" />
                 </button>
@@ -189,7 +189,7 @@ export function KaraokeLyricsBar({
                   type="button"
                   onClick={() => setOffsetMs((v) => v + 500)}
                   aria-label="歌詞延後 0.5 秒"
-                  className="p-0.5 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                  className="p-0.5 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                 </button>
@@ -213,7 +213,7 @@ export function KaraokeLyricsBar({
             <p className="text-sm text-slate-400">點選任一首曲目開始播放即可顯示歌詞</p>
           ) : loading ? (
             <div className="inline-flex items-center gap-2 text-sm text-slate-400">
-              <Loader2 className="w-4 h-4 animate-spin text-emerald-500" />
+              <Loader2 className="w-4 h-4 animate-spin text-red-500" />
               正在從 LRCLIB 載入同步歌詞...
             </div>
           ) : lyrics?.instrumental ? (
@@ -228,13 +228,13 @@ export function KaraokeLyricsBar({
                   <p
                     className="text-xl sm:text-2xl md:text-[26px] font-bold tracking-wide leading-snug line-clamp-2 bg-clip-text text-transparent transition-[background-size] duration-100"
                     style={{
-                      backgroundImage: `linear-gradient(90deg, #10b981 ${activeLineState.progressPct}%, rgba(148, 163, 184, 0.78) ${activeLineState.progressPct}%)`,
+                      backgroundImage: `linear-gradient(90deg, #ff2e4c ${activeLineState.progressPct}%, rgba(148, 163, 184, 0.78) ${activeLineState.progressPct}%)`,
                     }}
                   >
                     {currentLine.text}
                   </p>
                 ) : (
-                  <p className="text-base sm:text-lg font-semibold text-emerald-600/85 dark:text-emerald-400/85">
+                  <p className="text-base sm:text-lg font-semibold text-red-600/85 dark:text-red-400/85">
                     {activeLineState.index === -1 ? '♪ 前奏中...' : '♪ 間奏中...'}
                   </p>
                 )}
@@ -247,7 +247,7 @@ export function KaraokeLyricsBar({
                     type="button"
                     onClick={() => onSeek(Math.max(0, nextLine.timeMs - offsetMs))}
                     title="點擊跳至這一句播放"
-                    className="text-sm sm:text-base font-medium text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 truncate max-w-full transition-colors cursor-pointer"
+                    className="text-sm sm:text-base font-medium text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 truncate max-w-full transition-colors cursor-pointer"
                   >
                     {nextLine.text}
                   </button>

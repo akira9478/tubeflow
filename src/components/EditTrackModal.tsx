@@ -18,6 +18,9 @@ interface EditTrackModalProps {
 export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) {
   const [name, setName] = useState(track?.name ?? '');
   const [artistText, setArtistText] = useState((track?.artists ?? []).join(', '));
+  const [bpmInput, setBpmInput] = useState(
+    track?.audio?.tempo ? String(Math.round(track.audio.tempo)) : ''
+  );
   const [culture, setCulture] = useState<CultureCategory>(track?.normalizedCulture ?? '未分類');
   const [mood, setMood] = useState<MoodCategory>(track?.moodCategory ?? '輕快 / 律動');
   const [customTags, setCustomTags] = useState<string[]>(track?.customTags ?? []);
@@ -40,10 +43,23 @@ export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) 
       .split(/[,，]/)
       .map((a) => a.trim())
       .filter(Boolean);
+    const parsedBpm = Number(bpmInput.trim());
+    const nextAudio =
+      bpmInput.trim() && Number.isFinite(parsedBpm) && parsedBpm >= 30 && parsedBpm <= 260
+        ? {
+            energy: track.audio?.energy ?? 0.6,
+            tempo: parsedBpm,
+            valence: track.audio?.valence ?? 0.5,
+            instrumentalness: track.audio?.instrumentalness ?? 0,
+            acousticness: track.audio?.acousticness ?? 0.2,
+            danceability: track.audio?.danceability ?? 0.55,
+          }
+        : track.audio;
     onSave({
       ...track,
       name: name.trim() || track.name,
       artists: cleanArtists.length > 0 ? cleanArtists : track.artists,
+      audio: nextAudio,
       normalizedCulture: culture,
       moodCategory: mood,
       customTags,
@@ -63,7 +79,7 @@ export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) 
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] shadow-xl overflow-hidden"
+        className="w-full max-w-md rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] shadow-xl overflow-hidden"
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
           <h2
@@ -106,9 +122,9 @@ export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) 
             </div>
           </div>
 
-          {/* Editable Cleaned Title & Artist (improves LRCLIB & MusicBrainz lookup) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div className="space-y-1">
+          {/* Editable Cleaned Title, Artist & Optional Manual BPM */}
+          <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+            <div className="space-y-1 sm:col-span-2">
               <label htmlFor="edit-track-name" className="block font-medium text-slate-700 dark:text-slate-200">
                 清洗後歌名
               </label>
@@ -117,10 +133,10 @@ export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) 
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+                className="w-full h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-red-500"
               />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 sm:col-span-2">
               <label htmlFor="edit-track-artist" className="block font-medium text-slate-700 dark:text-slate-200">
                 歌手（逗號分隔）
               </label>
@@ -129,14 +145,29 @@ export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) 
                 type="text"
                 value={artistText}
                 onChange={(e) => setArtistText(e.target.value)}
-                className="w-full h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+                className="w-full h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-red-500"
+              />
+            </div>
+            <div className="space-y-1 sm:col-span-1">
+              <label htmlFor="edit-track-bpm" className="block font-medium text-slate-700 dark:text-slate-200">
+                BPM
+              </label>
+              <input
+                id="edit-track-bpm"
+                type="number"
+                min={30}
+                max={260}
+                value={bpmInput}
+                onChange={(e) => setBpmInput(e.target.value)}
+                placeholder="如 128"
+                className="w-full h-8 px-2 font-mono-nums rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-red-500"
               />
             </div>
           </div>
 
           {/* Audio Feature Snapshot */}
           {track.audio && (
-            <div className="grid grid-cols-3 gap-2 p-2.5 rounded-md bg-[#F6F7F9] dark:bg-[#0B0E11] border border-slate-200 dark:border-slate-800 font-mono-nums text-[11px]">
+            <div className="grid grid-cols-3 gap-2 p-2.5 rounded-md bg-[#F8F8FA] dark:bg-[#0F0F0F] border border-slate-200 dark:border-slate-800 font-mono-nums text-[11px]">
               <div>
                 <span className="text-slate-400 block">BPM</span>
                 <span className="text-slate-800 dark:text-slate-200 font-medium">
@@ -187,8 +218,8 @@ export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) 
                   onClick={() => setCulture(c)}
                   className={`px-3 py-1.5 rounded-md border font-medium transition-colors cursor-pointer ${
                     culture === c
-                      ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600'
-                      : 'bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-emerald-500'
+                      ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600'
+                      : 'bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-red-500'
                   }`}
                 >
                   {c}
@@ -208,8 +239,8 @@ export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) 
                   onClick={() => setMood(m)}
                   className={`px-3 py-1.5 rounded-md border font-medium transition-colors cursor-pointer ${
                     mood === m
-                      ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600'
-                      : 'bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-emerald-500'
+                      ? 'bg-red-600 dark:bg-red-600 text-white border-red-600 dark:border-red-600'
+                      : 'bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-red-500'
                   }`}
                 >
                   {m}
@@ -254,12 +285,12 @@ export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) 
                   }
                 }}
                 placeholder="輸入標籤後按 Enter，如：重訓、通勤..."
-                className="flex-1 h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+                className="flex-1 h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-red-500"
               />
               <button
                 type="button"
                 onClick={handleAddTag}
-                className="h-8 px-2.5 inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer"
+                className="h-8 px-2.5 inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-red-500 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 新增
@@ -272,7 +303,7 @@ export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) 
                     key={tag}
                     type="button"
                     onClick={() => setCustomTags(customTags.filter((t) => t !== tag))}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-200 hover:border-red-500/60 hover:text-red-500 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-200 hover:border-red-500/60 hover:text-red-500 cursor-pointer"
                   >
                     #{tag}
                     <X className="w-3 h-3" />
@@ -283,7 +314,7 @@ export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) 
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11]">
+        <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F]">
           <button
             type="button"
             onClick={onClose}
@@ -294,7 +325,7 @@ export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) 
           <button
             type="button"
             onClick={handleSave}
-            className="h-9 px-4 text-xs font-medium rounded-md bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 cursor-pointer"
+            className="h-9 px-4 text-xs font-medium rounded-md bg-red-600 dark:bg-red-600 text-white hover:bg-red-600 cursor-pointer"
           >
             儲存至本地資料庫
           </button>

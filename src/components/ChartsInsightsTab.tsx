@@ -187,13 +187,13 @@ export function ChartsInsightsTab({
     <div className="space-y-5">
       {/* Sub-view Segmented Control */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center p-1 rounded-lg bg-slate-200/70 dark:bg-[#13171D] border border-slate-200 dark:border-slate-800">
+        <div className="inline-flex items-center p-1 rounded-lg bg-slate-200/70 dark:bg-[#181818] border border-slate-200 dark:border-slate-800">
           <button
             type="button"
             onClick={() => setSection('local')}
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               section === 'local'
-                ? 'bg-white dark:bg-[#1A2029] text-slate-900 dark:text-slate-100 shadow-xs'
+                ? 'bg-white dark:bg-[#242424] text-slate-900 dark:text-slate-100 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
@@ -204,7 +204,7 @@ export function ChartsInsightsTab({
             onClick={() => setSection('api')}
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               section === 'api'
-                ? 'bg-white dark:bg-[#1A2029] text-slate-900 dark:text-slate-100 shadow-xs'
+                ? 'bg-white dark:bg-[#242424] text-slate-900 dark:text-slate-100 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
@@ -222,7 +222,7 @@ export function ChartsInsightsTab({
           {/* Row 1: Culture & Mood Distributions */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Culture Breakdown */}
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] p-4 space-y-3">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   文化圈佔比榜
@@ -231,7 +231,7 @@ export function ChartsInsightsTab({
                   <button
                     type="button"
                     onClick={() => queueRandom15(poolEntries.map((e) => e.track.id))}
-                    className="px-2 py-1 text-[11px] font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500 whitespace-nowrap cursor-pointer"
+                    className="px-2 py-1 text-[11px] font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-red-500 whitespace-nowrap cursor-pointer"
                   >
                     隨機抽 15 首
                   </button>
@@ -246,7 +246,7 @@ export function ChartsInsightsTab({
                         <button
                           type="button"
                           onClick={() => queueAll(item.trackIds)}
-                          className="font-medium text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-400 cursor-pointer"
+                          className="font-medium text-slate-700 dark:text-slate-200 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                           title="點擊將此分類全部加入佇列"
                         >
                           {item.label}
@@ -257,7 +257,7 @@ export function ChartsInsightsTab({
                       </div>
                       <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-emerald-600 dark:bg-emerald-500"
+                          className="h-full rounded-full bg-red-600 dark:bg-red-500"
                           style={{ width: `${Math.max(4, pct)}%` }}
                         />
                       </div>
@@ -268,7 +268,7 @@ export function ChartsInsightsTab({
             </div>
 
             {/* Mood Breakdown */}
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] p-4 space-y-3">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   能量情境佔比榜
@@ -277,7 +277,7 @@ export function ChartsInsightsTab({
                   type="button"
                   onClick={() => queueAll(moodBreakdown[0]?.trackIds ?? [])}
                   disabled={!moodBreakdown.length}
-                  className="px-2 py-1 text-[11px] font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500 whitespace-nowrap cursor-pointer disabled:opacity-40"
+                  className="px-2 py-1 text-[11px] font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-red-500 whitespace-nowrap cursor-pointer disabled:opacity-40"
                 >
                   首選情境入佇列
                 </button>
@@ -291,7 +291,7 @@ export function ChartsInsightsTab({
                         <button
                           type="button"
                           onClick={() => queueAll(item.trackIds)}
-                          className="font-medium text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-400 cursor-pointer"
+                          className="font-medium text-slate-700 dark:text-slate-200 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                           title="點擊將此情境全部加入佇列"
                         >
                           {item.label}
@@ -314,7 +314,7 @@ export function ChartsInsightsTab({
           </div>
 
           {/* Row 1B: Genre & Tag Analytics (MusicBrainz + Last.fm + Custom Tags) */}
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] p-4 space-y-3">
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -329,7 +329,7 @@ export function ChartsInsightsTab({
                   <button
                     type="button"
                     onClick={() => setShowAllTagRanks((v) => !v)}
-                    className="px-2.5 py-1 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500 whitespace-nowrap cursor-pointer"
+                    className="px-2.5 py-1 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-red-500 whitespace-nowrap cursor-pointer"
                   >
                     {showAllTagRanks ? '收合為前 16 名' : `展開全部 (${tagRanking.length})`}
                   </button>
@@ -342,7 +342,7 @@ export function ChartsInsightsTab({
                     )
                   }
                   disabled={tagRanking.length === 0}
-                  className="px-2.5 py-1 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer disabled:opacity-40"
+                  className="px-2.5 py-1 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-red-500 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer disabled:opacity-40"
                 >
                   <Shuffle className="w-3 h-3" />
                   前 10 標籤抽 15 首
@@ -366,7 +366,7 @@ export function ChartsInsightsTab({
                       type="button"
                       onClick={() => queueAll(item.trackIds)}
                       title={`點擊將「${item.tag}」全部 ${item.count} 首加入佇列`}
-                      className="text-left p-2.5 rounded-md border border-slate-200/80 dark:border-slate-800 bg-[#F6F7F9]/70 dark:bg-[#0B0E11]/70 hover:border-emerald-500/70 transition-colors space-y-1.5 cursor-pointer"
+                      className="text-left p-2.5 rounded-md border border-slate-200/80 dark:border-slate-800 bg-[#F8F8FA]/70 dark:bg-[#0F0F0F]/70 hover:border-red-500/70 transition-colors space-y-1.5 cursor-pointer"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-medium text-slate-800 dark:text-slate-100 truncate">
@@ -381,7 +381,7 @@ export function ChartsInsightsTab({
                       </div>
                       <div className="h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-emerald-600/85 dark:bg-emerald-500/85"
+                          className="h-full rounded-full bg-red-600/85 dark:bg-red-500/85"
                           style={{ width: `${Math.max(6, widthPct)}%` }}
                         />
                       </div>
@@ -393,7 +393,7 @@ export function ChartsInsightsTab({
           </div>
 
           {/* Row 2: Favorite Artists Chart */}
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] p-4 space-y-3">
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 本命歌手總榜
@@ -405,7 +405,7 @@ export function ChartsInsightsTab({
                     queueRandom15(Array.from(new Set(artistRanking.flatMap((a) => a.trackIds))))
                   }
                   disabled={artistRanking.length === 0}
-                  className="px-2.5 py-1 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer disabled:opacity-40"
+                  className="px-2.5 py-1 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-red-500 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer disabled:opacity-40"
                 >
                   <Shuffle className="w-3 h-3" />
                   隨機抽 15 首
@@ -416,7 +416,7 @@ export function ChartsInsightsTab({
                     queueAll(Array.from(new Set(artistRanking.flatMap((a) => a.trackIds))))
                   }
                   disabled={artistRanking.length === 0}
-                  className="px-2.5 py-1 text-xs font-medium rounded-md bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer disabled:opacity-40"
+                  className="px-2.5 py-1 text-xs font-medium rounded-md bg-red-600 dark:bg-red-600 text-white hover:bg-red-600 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer disabled:opacity-40"
                 >
                   <ListPlus className="w-3 h-3" />
                   整榜加入佇列
@@ -447,7 +447,7 @@ export function ChartsInsightsTab({
                       </div>
                       <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-emerald-600/85 dark:bg-emerald-500/85"
+                          className="h-full rounded-full bg-red-600/85 dark:bg-red-500/85"
                           style={{ width: `${Math.max(8, widthPct)}%` }}
                         />
                       </div>
@@ -456,7 +456,7 @@ export function ChartsInsightsTab({
                       type="button"
                       onClick={() => queueAll(item.trackIds)}
                       title={`將 ${item.artist} 的曲目加入佇列`}
-                      className="p-1 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                      className="p-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                     >
                       <ListPlus className="w-3.5 h-3.5" />
                     </button>
@@ -469,7 +469,7 @@ export function ChartsInsightsTab({
           {/* Row 3: Cross-Playlist Overlap + Popular vs Hidden Gems */}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             {/* Cross-Playlist Overlap Champions */}
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] p-4 space-y-3">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -484,7 +484,7 @@ export function ChartsInsightsTab({
                     type="button"
                     disabled={overlapChampions.length === 0}
                     onClick={() => queueRandom15(overlapChampions.map((e) => e.track.id))}
-                    className="px-2 py-1 text-[11px] font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500 whitespace-nowrap cursor-pointer disabled:opacity-40"
+                    className="px-2 py-1 text-[11px] font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-red-500 whitespace-nowrap cursor-pointer disabled:opacity-40"
                   >
                     隨機抽 15 首
                   </button>
@@ -492,7 +492,7 @@ export function ChartsInsightsTab({
                     type="button"
                     disabled={overlapChampions.length === 0}
                     onClick={() => queueAll(overlapChampions.map((e) => e.track.id))}
-                    className="px-2 py-1 text-[11px] font-medium rounded bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 whitespace-nowrap cursor-pointer disabled:opacity-40"
+                    className="px-2 py-1 text-[11px] font-medium rounded bg-red-600 dark:bg-red-600 text-white hover:bg-red-600 whitespace-nowrap cursor-pointer disabled:opacity-40"
                   >
                     整榜加入
                   </button>
@@ -528,7 +528,7 @@ export function ChartsInsightsTab({
                         type="button"
                         onClick={() => onPlayNow(entry.track.id)}
                         aria-label={`播放 ${entry.track.name}`}
-                        className="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                        className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                       >
                         <Play className="w-3.5 h-3.5" />
                       </button>
@@ -539,15 +539,15 @@ export function ChartsInsightsTab({
             </div>
 
             {/* Mainstream Popular vs Hidden Gems */}
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] p-4 space-y-3">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center p-0.5 rounded-md bg-slate-100 dark:bg-[#0B0E11] border border-slate-200 dark:border-slate-800">
+                <div className="inline-flex items-center p-0.5 rounded-md bg-slate-100 dark:bg-[#0F0F0F] border border-slate-200 dark:border-slate-800">
                   <button
                     type="button"
                     onClick={() => setPopularityMode('popular')}
                     className={`px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer ${
                       popularityMode === 'popular'
-                        ? 'bg-white dark:bg-[#1A2029] text-slate-900 dark:text-slate-100'
+                        ? 'bg-white dark:bg-[#242424] text-slate-900 dark:text-slate-100'
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
@@ -558,7 +558,7 @@ export function ChartsInsightsTab({
                     onClick={() => setPopularityMode('hidden')}
                     className={`px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer ${
                       popularityMode === 'hidden'
-                        ? 'bg-white dark:bg-[#1A2029] text-slate-900 dark:text-slate-100'
+                        ? 'bg-white dark:bg-[#242424] text-slate-900 dark:text-slate-100'
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
@@ -571,7 +571,7 @@ export function ChartsInsightsTab({
                     type="button"
                     disabled={popularityTracks.length === 0}
                     onClick={() => queueRandom15(popularityTracks.map((e) => e.track.id))}
-                    className="px-2 py-1 text-[11px] font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500 whitespace-nowrap cursor-pointer disabled:opacity-40"
+                    className="px-2 py-1 text-[11px] font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-red-500 whitespace-nowrap cursor-pointer disabled:opacity-40"
                   >
                     隨機抽 15 首
                   </button>
@@ -579,7 +579,7 @@ export function ChartsInsightsTab({
                     type="button"
                     disabled={popularityTracks.length === 0}
                     onClick={() => queueAll(popularityTracks.map((e) => e.track.id))}
-                    className="px-2 py-1 text-[11px] font-medium rounded bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 whitespace-nowrap cursor-pointer disabled:opacity-40"
+                    className="px-2 py-1 text-[11px] font-medium rounded bg-red-600 dark:bg-red-600 text-white hover:bg-red-600 whitespace-nowrap cursor-pointer disabled:opacity-40"
                   >
                     整榜加入
                   </button>
@@ -613,7 +613,7 @@ export function ChartsInsightsTab({
                       type="button"
                       onClick={() => onPlayNow(entry.track.id)}
                       aria-label={`播放 ${entry.track.name}`}
-                      className="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5" />
                     </button>
@@ -625,7 +625,7 @@ export function ChartsInsightsTab({
         </div>
       ) : (
         /* YouTube Music Regional Trending Charts Section */
-        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] p-4 space-y-4">
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] p-4 space-y-4">
           {!canFetchYouTube ? (
             <div className="py-12 text-center space-y-3">
               <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
@@ -637,7 +637,7 @@ export function ChartsInsightsTab({
               <button
                 type="button"
                 onClick={onOpenYouTubeSettings}
-                className="px-4 py-2 text-xs font-medium rounded-md bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 cursor-pointer"
+                className="px-4 py-2 text-xs font-medium rounded-md bg-red-600 dark:bg-red-600 text-white hover:bg-red-600 cursor-pointer"
               >
                 前往 YouTube 設定
               </button>
@@ -646,7 +646,7 @@ export function ChartsInsightsTab({
             <>
               {/* Region selector + manual pull button */}
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="inline-flex items-center gap-1 p-1 rounded-md bg-[#F6F7F9] dark:bg-[#0B0E11] border border-slate-200 dark:border-slate-800">
+                <div className="inline-flex items-center gap-1 p-1 rounded-md bg-[#F8F8FA] dark:bg-[#0F0F0F] border border-slate-200 dark:border-slate-800">
                   {(['TW', 'JP', 'KR', 'US'] as YouTubeChartRegion[]).map((region) => (
                     <button
                       key={region}
@@ -654,7 +654,7 @@ export function ChartsInsightsTab({
                       onClick={() => setChartRegion(region)}
                       className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         chartRegion === region
-                          ? 'bg-white dark:bg-[#1A2029] text-slate-900 dark:text-slate-100 shadow-xs'
+                          ? 'bg-white dark:bg-[#242424] text-slate-900 dark:text-slate-100 shadow-xs'
                           : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                       }`}
                     >
@@ -668,7 +668,7 @@ export function ChartsInsightsTab({
                     type="button"
                     disabled={loadingChartRegion !== null}
                     onClick={() => onFetchChartRegion(chartRegion)}
-                    className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-emerald-600/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                    className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-red-600/60 text-red-600 dark:text-red-400 hover:bg-red-500/10 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
                   >
                     <RefreshCw
                       className={`w-3.5 h-3.5 ${loadingChartRegion === chartRegion ? 'animate-spin' : ''}`}
@@ -682,7 +682,7 @@ export function ChartsInsightsTab({
                     type="button"
                     disabled={filteredApiTracks.length === 0}
                     onClick={() => queueRandom15(filteredApiTracks.map((t) => t.id))}
-                    className="h-8 px-3 inline-flex items-center gap-1 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-emerald-500 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40"
+                    className="h-8 px-3 inline-flex items-center gap-1 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-red-500 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40"
                   >
                     <Shuffle className="w-3.5 h-3.5" />
                     隨機抽 15 首
@@ -692,7 +692,7 @@ export function ChartsInsightsTab({
                     type="button"
                     disabled={filteredApiTracks.length === 0}
                     onClick={() => queueAll(filteredApiTracks.map((t) => t.id))}
-                    className="h-8 px-3 inline-flex items-center gap-1 text-xs font-medium rounded-md bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40"
+                    className="h-8 px-3 inline-flex items-center gap-1 text-xs font-medium rounded-md bg-red-600 dark:bg-red-600 text-white hover:bg-red-600 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40"
                   >
                     <ListPlus className="w-3.5 h-3.5" />
                     整榜加入佇列
@@ -707,7 +707,7 @@ export function ChartsInsightsTab({
                   aria-label="文化圈過濾"
                   value={apiCultureFilter}
                   onChange={(e) => setApiCultureFilter(e.target.value as CultureCategory | 'ALL')}
-                  className="h-7 px-2 text-xs rounded border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-800 dark:text-slate-200"
+                  className="h-7 px-2 text-xs rounded border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-800 dark:text-slate-200"
                 >
                   <option value="ALL">全部文化圈</option>
                   {CULTURE_CATEGORIES.map((c) => (
@@ -720,7 +720,7 @@ export function ChartsInsightsTab({
                   aria-label="能量狀態過濾"
                   value={apiMoodFilter}
                   onChange={(e) => setApiMoodFilter(e.target.value as MoodCategory | 'ALL')}
-                  className="h-7 px-2 text-xs rounded border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-800 dark:text-slate-200"
+                  className="h-7 px-2 text-xs rounded border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-800 dark:text-slate-200"
                 >
                   <option value="ALL">全部能量情境</option>
                   {MOOD_CATEGORIES.map((m) => (
@@ -734,7 +734,7 @@ export function ChartsInsightsTab({
                     aria-label="曲風標籤過濾"
                     value={apiTagFilter}
                     onChange={(e) => setApiTagFilter(e.target.value)}
-                    className="h-7 px-2 text-xs rounded border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-800 dark:text-slate-200 max-w-[160px]"
+                    className="h-7 px-2 text-xs rounded border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-800 dark:text-slate-200 max-w-[160px]"
                   >
                     <option value="ALL">全部曲風標籤</option>
                     {apiAvailableTags.map((item) => (
@@ -783,7 +783,7 @@ export function ChartsInsightsTab({
                           type="button"
                           onClick={() => onPlayNow(track.id)}
                           aria-label={`播放 ${track.name}`}
-                          className="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                          className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                         >
                           <Play className="w-3.5 h-3.5" />
                         </button>
@@ -791,7 +791,7 @@ export function ChartsInsightsTab({
                           type="button"
                           onClick={() => onAddToQueue([track.id], false)}
                           aria-label={`將 ${track.name} 加入佇列`}
-                          className="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                          className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                         >
                           <ListPlus className="w-3.5 h-3.5" />
                         </button>

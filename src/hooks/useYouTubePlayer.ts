@@ -130,7 +130,7 @@ export function useYouTubePlayer({ activeTrackId, onTrackEnded }: UseYouTubePlay
   const [playerError, setPlayerError] = useState<string | null>(null);
   const [displayMode, setDisplayModeState] = useState<YouTubeDisplayMode>(() => {
     const saved = localStorage.getItem('tubeflow_player_display_mode');
-    return saved === 'cover' || saved === 'video' ? saved : 'video';
+    return saved === 'video' ? 'video' : 'cover';
   });
 
   const onTrackEndedRef = useRef(onTrackEnded);

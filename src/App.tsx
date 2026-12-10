@@ -308,10 +308,13 @@ export default function App() {
     () => tracks.filter((t) => (t.enrichStatus ?? 0) < 2).length,
     [tracks]
   );
-  const missingTagCount = useMemo(
+  const missingTagOrAudioCount = useMemo(
     () =>
       tracks.filter(
-        (t) => (t.rawGenres || []).length === 0 || t.normalizedCulture === '未分類'
+        (t) =>
+          (t.rawGenres || []).length === 0 ||
+          !t.audio ||
+          t.normalizedCulture === '未分類'
       ).length,
     [tracks]
   );
@@ -662,10 +665,10 @@ export default function App() {
     setEnrichProgress({
       running: true,
       paused: false,
-      stage: getTagEnrichProvider() === 'lastfm' ? 'lastfm' : 'musicbrainz',
+      stage: 'reccobeats',
       processed: 0,
       total: totalToProcess,
-      message: '啟動 MusicBrainz 背景曲風分析...',
+      message: '啟動背景 BPM 與曲風分析管線...',
     });
 
     worker.postMessage({
@@ -697,7 +700,12 @@ export default function App() {
   const handleReEnrichIncomplete = async () => {
     if (enrichProgress.running) return;
     const toReset: TrackMaster[] = tracks
-      .filter((t) => (t.rawGenres || []).length === 0 || t.normalizedCulture === '未分類')
+      .filter(
+        (t) =>
+          (t.rawGenres || []).length === 0 ||
+          !t.audio ||
+          t.normalizedCulture === '未分類'
+      )
       .map((t) => ({
         ...t,
         normalizedCulture: classifyCulture(
@@ -707,18 +715,19 @@ export default function App() {
           t.albumName || '',
           t.audio
         ),
-        enrichStatus: 1,
+        // Status 0 runs ReccoBeats BPM search + MusicBrainz; status 1 skips BPM search if already populated
+        enrichStatus: t.audio ? 1 : 0,
       }));
 
     if (toReset.length === 0) {
-      showToast('所有曲目皆已有曲風標籤與文化圈分類，無需補跑', 'info');
+      showToast('所有曲目皆已有 BPM 與曲風標籤，無需補跑', 'info');
       return;
     }
 
     await upsertTracks(toReset);
     const resetMap = new Map(toReset.map((t) => [t.id, t]));
     setTracks((prev) => prev.map((t) => resetMap.get(t.id) ?? t));
-    showToast(`已將 ${toReset.length} 首缺標籤曲目排入 MusicBrainz 背景分析（保留自訂標籤）`, 'info');
+    showToast(`已將 ${toReset.length} 首缺 BPM／標籤曲目排入背景分析（保留自訂標籤）`, 'info');
     startEnrichWorker(toReset.length);
   };
 
@@ -860,13 +869,19 @@ export default function App() {
       : 0;
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-900 dark:text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-900 dark:text-slate-100 flex flex-col">
       {/* Top Status & Control Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0B0E11]/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0F0F0F]/95 backdrop-blur-sm">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           {/* Zone 1: Brand Wordmark */}
           <div className="flex items-center gap-6 shrink-0">
-            <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0">
+            <span className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0">
+              <span
+                aria-hidden="true"
+                className="w-7 h-7 rounded-full bg-[#FF0033] text-white inline-flex items-center justify-center shadow-xs ring-1 ring-white/20"
+              >
+                <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+              </span>
               TubeFlow
             </span>
 
@@ -877,7 +892,7 @@ export default function App() {
                 onClick={() => setActiveTab('filter')}
                 className={`py-4 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === 'filter'
-                    ? 'border-emerald-600 dark:border-emerald-500 text-slate-900 dark:text-white'
+                    ? 'border-red-600 dark:border-red-500 text-slate-900 dark:text-white'
                     : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
@@ -888,7 +903,7 @@ export default function App() {
                 onClick={() => setActiveTab('charts')}
                 className={`py-4 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === 'charts'
-                    ? 'border-emerald-600 dark:border-emerald-500 text-slate-900 dark:text-white'
+                    ? 'border-red-600 dark:border-red-500 text-slate-900 dark:text-white'
                     : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
@@ -899,11 +914,11 @@ export default function App() {
                 onClick={() => setActiveTab('recommend')}
                 className={`py-4 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
                   activeTab === 'recommend'
-                    ? 'border-emerald-600 dark:border-emerald-500 text-slate-900 dark:text-white'
+                    ? 'border-red-600 dark:border-red-500 text-slate-900 dark:text-white'
                     : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <Sparkles className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
                 智慧推薦
               </button>
             </nav>
@@ -923,7 +938,7 @@ export default function App() {
               title={karaokeOpen ? '隱藏浮動卡拉 OK 歌詞' : '開啟浮動卡拉 OK 歌詞'}
               className={`h-9 px-2.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 karaokeOpen
-                  ? 'border-emerald-600/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                  ? 'border-red-600/60 bg-red-500/10 text-red-600 dark:text-red-400'
                   : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-600'
               }`}
             >
@@ -946,8 +961,8 @@ export default function App() {
               onClick={() => setSettingsOpen(true)}
               className={`h-9 px-3.5 inline-flex items-center gap-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isAuthenticated || hasApiKey
-                  ? 'border border-emerald-600/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/15'
-                  : 'bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 dark:hover:bg-emerald-500'
+                  ? 'border border-red-600/50 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/15'
+                  : 'bg-red-600 dark:bg-red-600 text-white hover:bg-red-600 dark:hover:bg-red-500'
               }`}
             >
               <Settings className="w-3.5 h-3.5" />
@@ -962,19 +977,19 @@ export default function App() {
       </header>
 
       {/* Manual Data Operations & Background Worker Toolbar */}
-      <div className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D]">
+      <div className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818]">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={syncingLiked}
               onClick={handleSyncLikedVideos}
-              className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-800 dark:text-slate-200 hover:border-emerald-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+              className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-800 dark:text-slate-200 hover:border-red-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
             >
               {syncingLiked ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-red-600" />
               ) : (
-                <Heart className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <Heart className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
               )}
               {syncingLiked ? syncProgressText || '同步中...' : '同步按讚音樂'}
             </button>
@@ -982,18 +997,18 @@ export default function App() {
             <button
               type="button"
               onClick={() => setImportModalOpen(true)}
-              className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-800 dark:text-slate-200 hover:border-emerald-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-800 dark:text-slate-200 hover:border-red-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               匯入 YouTube 歌單
             </button>
 
             {/* Background Web Worker Enrich Progress + Start/Pause */}
-            <div className="inline-flex items-center gap-2 h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11]">
+            <div className="inline-flex items-center gap-2 h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F]">
               <button
                 type="button"
                 onClick={handleToggleEnrichWorker}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-400 whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 hover:text-red-600 dark:hover:text-red-400 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {enrichProgress.running ? (
                   <>
@@ -1002,8 +1017,8 @@ export default function App() {
                   </>
                 ) : (
                   <>
-                    <Play className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    {enrichProgress.paused ? '繼續斷點分析' : '背景曲風分析'}
+                    <Play className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
+                    {enrichProgress.paused ? '繼續斷點分析' : '背景分析 (BPM/曲風)'}
                   </>
                 )}
               </button>
@@ -1019,22 +1034,22 @@ export default function App() {
               {enrichProgress.running && (
                 <div className="w-16 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                   <div
-                    className="h-full bg-emerald-600 dark:bg-emerald-500 transition-all"
+                    className="h-full bg-red-600 dark:bg-red-500 transition-all"
                     style={{ width: `${Math.max(6, enrichPct)}%` }}
                   />
                 </div>
               )}
             </div>
 
-            {!enrichProgress.running && missingTagCount > 0 && (
+            {!enrichProgress.running && missingTagOrAudioCount > 0 && (
               <button
                 type="button"
                 onClick={handleReEnrichIncomplete}
-                title="將缺少曲風標籤或未分類的曲目重新排入 MusicBrainz 背景分析（保留歌單與自訂標籤）"
-                className="h-8 px-2.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                title="將缺少 BPM 音訊特徵、曲風標籤或未分類的曲目重新排入 ReccoBeats + MusicBrainz 背景分析（保留既有 BPM 與自訂標籤）"
+                className="h-8 px-2.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F] text-slate-700 dark:text-slate-200 hover:border-red-500 hover:text-red-600 dark:hover:text-red-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <RefreshCw className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                補跑缺標籤 ({missingTagCount})
+                <RefreshCw className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
+                補跑 BPM / 標籤 ({missingTagOrAudioCount})
               </button>
             )}
           </div>
@@ -1077,13 +1092,13 @@ export default function App() {
         {/* Left Main Workspace */}
         <div className="flex-1 min-w-0 w-full space-y-4">
           {/* Mobile Tab Switcher */}
-          <div className="flex md:hidden items-center gap-1 p-1 rounded-lg bg-slate-200/70 dark:bg-[#13171D] border border-slate-200 dark:border-slate-800">
+          <div className="flex md:hidden items-center gap-1 p-1 rounded-lg bg-slate-200/70 dark:bg-[#181818] border border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setActiveTab('filter')}
               className={`flex-1 py-1.5 text-xs font-medium rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeTab === 'filter'
-                  ? 'bg-white dark:bg-[#1A2029] text-slate-900 dark:text-slate-100'
+                  ? 'bg-white dark:bg-[#242424] text-slate-900 dark:text-slate-100'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
@@ -1095,7 +1110,7 @@ export default function App() {
               onClick={() => setActiveTab('charts')}
               className={`flex-1 py-1.5 text-xs font-medium rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeTab === 'charts'
-                  ? 'bg-white dark:bg-[#1A2029] text-slate-900 dark:text-slate-100'
+                  ? 'bg-white dark:bg-[#242424] text-slate-900 dark:text-slate-100'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
@@ -1107,7 +1122,7 @@ export default function App() {
               onClick={() => setActiveTab('recommend')}
               className={`flex-1 py-1.5 text-xs font-medium rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeTab === 'recommend'
-                  ? 'bg-white dark:bg-[#1A2029] text-slate-900 dark:text-slate-100'
+                  ? 'bg-white dark:bg-[#242424] text-slate-900 dark:text-slate-100'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
@@ -1117,7 +1132,7 @@ export default function App() {
           </div>
 
           {/* Pinned Source Pool Multi-Select Bar */}
-          <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] px-4 py-3 flex flex-wrap items-center gap-2">
+          <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] px-4 py-3 flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400 mr-1 whitespace-nowrap shrink-0">
               來源清單池
             </span>
@@ -1129,8 +1144,8 @@ export default function App() {
                   key={src.sourceId}
                   className={`inline-flex items-center rounded-md border transition-colors ${
                     checked
-                      ? 'border-emerald-600/80 dark:border-emerald-500/80 bg-emerald-500/10'
-                      : 'border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11]'
+                      ? 'border-red-600/80 dark:border-red-500/80 bg-red-500/10'
+                      : 'border-slate-200 dark:border-slate-800 bg-[#F8F8FA] dark:bg-[#0F0F0F]'
                   }`}
                 >
                   <button
@@ -1141,7 +1156,7 @@ export default function App() {
                     <span
                       className={`w-3.5 h-3.5 rounded-[3px] flex items-center justify-center border ${
                         checked
-                          ? 'bg-emerald-700 dark:bg-emerald-500 border-emerald-700 dark:border-emerald-500 text-white dark:text-slate-950'
+                          ? 'bg-red-600 dark:bg-red-600 border-red-600 dark:border-red-600 text-white'
                           : 'border-slate-400 dark:border-slate-600'
                       }`}
                     >
@@ -1150,7 +1165,7 @@ export default function App() {
                     <span
                       className={
                         checked
-                          ? 'text-emerald-800 dark:text-emerald-300'
+                          ? 'text-red-700 dark:text-red-300'
                           : 'text-slate-700 dark:text-slate-300'
                       }
                     >
@@ -1177,7 +1192,7 @@ export default function App() {
 
           {/* Active Workspace Tab */}
           {!dbReady ? (
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] p-12 text-center text-xs text-slate-500">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#181818] p-12 text-center text-xs text-slate-500">
               正在讀取本地 IndexedDB 曲庫...
             </div>
           ) : activeTab === 'filter' ? (
