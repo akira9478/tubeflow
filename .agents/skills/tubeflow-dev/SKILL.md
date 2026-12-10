@@ -42,7 +42,7 @@ Follow these project-specific rules on every change (see [architecture.md](./ref
    - `src/services/lyricsApi.ts` preserves empty LRC timestamps (`[mm:ss.xx]`) as interlude break markers for `KaraokeLyricsBar.tsx`.
 5. **Build & GitHub Pages Subpath**:
    - `vite.config.ts` sets `base: process.env.GITHUB_ACTIONS ? '/tubeflow/' : '/'` for `https://akira9478.github.io/tubeflow/`.
-   - UI copy is **Traditional Chinese (`zh-Hant`)**, YouTube Music dark-first (`#0F0F0F` / `#181818`, crimson red `#FF0033` / `red-600` accent, `.font-mono-nums`).
+   - UI copy is **Traditional Chinese (`zh-Hant`)**, YouTube red-and-white light-first (`#F8F8FA` / `#FFFFFF`, dark toggle `#0F0F0F` / `#181818`, crimson red `#FF0033` / `red-600` accent, `.font-mono-nums`).
 
 ## 3. Standard Verification Workflow
 

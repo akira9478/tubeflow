@@ -81,10 +81,10 @@ interface ToastMessage {
 }
 
 export default function App() {
-  // Theme state (Dark default, persisted in localStorage)
+  // Theme state (Light default for crisp YouTube red-and-white style, persisted in localStorage)
   const [isDark, setIsDark] = useState<boolean>(() => {
     const saved = localStorage.getItem('tubeflow_theme');
-    return saved ? saved === 'dark' : true;
+    return saved ? saved === 'dark' : false;
   });
 
   // Core IndexedDB-backed Local-First State
@@ -162,15 +162,18 @@ export default function App() {
     }, 3600);
   }, []);
 
-  // Sync Tailwind v4 `.dark` class on <html>
+  // Sync Tailwind v4 `.dark` class on <html> and browser theme-color
   useEffect(() => {
     const root = document.documentElement;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (isDark) {
       root.classList.add('dark');
       localStorage.setItem('tubeflow_theme', 'dark');
+      themeMeta?.setAttribute('content', '#0F0F0F');
     } else {
       root.classList.remove('dark');
       localStorage.setItem('tubeflow_theme', 'light');
+      themeMeta?.setAttribute('content', '#FFFFFF');
     }
   }, [isDark]);
 
