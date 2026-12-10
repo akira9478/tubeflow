@@ -144,33 +144,76 @@ export function YouTubeSettingsModal({
             </button>
 
             {showGuide && (
-              <div className="px-3.5 pb-3 pt-1 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
-                <ol className="list-decimal list-inside space-y-1.5">
+              <div className="px-3.5 pb-3 pt-1.5 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                <p className="font-medium text-slate-800 dark:text-slate-100">
+                  第一步：建立專案並啟用 YouTube Data API v3（共用步驟）
+                </p>
+                <ol className="list-decimal list-inside space-y-1">
                   <li>
-                    前往{' '}
+                    點開{' '}
                     <a
                       href="https://console.cloud.google.com/apis/library/youtube.googleapis.com"
                       target="_blank"
                       rel="noreferrer"
                       className="text-emerald-700 dark:text-emerald-400 underline"
                     >
-                      Google Cloud Console
-                    </a>{' '}
-                    建立專案，搜尋並啟用 <strong className="text-slate-800 dark:text-slate-100">YouTube Data API v3</strong>（免費每日 10,000 點配額）。
-                  </li>
-                  <li>
-                    <strong className="text-slate-800 dark:text-slate-100">方案 A（快速匯入公開歌單／熱門榜／AI 搜歌）</strong>：在「憑證 → 建立憑證 → <strong className="text-slate-800 dark:text-slate-100">API 金鑰</strong>」複製金鑰貼入下方第 1 欄即可免登入使用。
-                  </li>
-                  <li>
-                    <strong className="text-slate-800 dark:text-slate-100">方案 B（同步個人按讚／私人歌單／一鍵匯出）</strong>：於「OAuth 同意畫面」新增自己為測試使用者，再建立「<strong className="text-slate-800 dark:text-slate-100">OAuth 用戶端 ID → 網頁應用程式</strong>」，填入下方的 Origin 與 Redirect URI，將 <strong className="text-slate-800 dark:text-slate-100">Client ID</strong> 貼入第 2 欄。
-                  </li>
-                  <li>
-                    點擊右下角「<strong className="text-slate-800 dark:text-slate-100">彈窗登入 Google</strong>」即可讀寫自己的 YouTube / YouTube Music 歌單。
+                      YouTube Data API v3 頁面
+                    </a>
+                    ，在左上角建立一個新專案（例如 <code className="px-1 rounded bg-slate-200/70 dark:bg-slate-800">TubeFlow</code>），然後按「<strong className="text-slate-800 dark:text-slate-100">啟用 (ENABLE)</strong>」。
                   </li>
                 </ol>
+
+                <p className="font-medium text-slate-800 dark:text-slate-100 pt-1 border-t border-slate-200/70 dark:border-slate-800/70">
+                  方案 A（最快 30 秒）：只要匯入公開／不公開歌單 → 建立 API Key
+                </p>
+                <ol className="list-decimal list-inside space-y-1">
+                  <li>
+                    點開{' '}
+                    <a
+                      href="https://console.cloud.google.com/apis/credentials"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-emerald-700 dark:text-emerald-400 underline"
+                    >
+                      憑證 (Credentials) 頁面
+                    </a>
+                    → 上方按「<strong className="text-slate-800 dark:text-slate-100">+ 建立憑證 → API 金鑰</strong>」→ 複製貼到下方第 1 欄後按「僅儲存設定」即可。
+                  </li>
+                </ol>
+
+                <p className="font-medium text-slate-800 dark:text-slate-100 pt-1 border-t border-slate-200/70 dark:border-slate-800/70">
+                  方案 B：要同步個人按讚／私人歌單／一鍵匯出 → 建立 OAuth Client ID
+                </p>
+                <ol className="list-decimal list-inside space-y-1">
+                  <li>
+                    先點開{' '}
+                    <a
+                      href="https://console.cloud.google.com/auth/overview"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-emerald-700 dark:text-emerald-400 underline"
+                    >
+                      Google Auth Platform（OAuth 同意畫面）
+                    </a>
+                    ，按「<strong className="text-slate-800 dark:text-slate-100">開始使用 (Get started)</strong>」：應用程式名稱填 <code className="px-1 rounded bg-slate-200/70 dark:bg-slate-800">TubeFlow</code>、目標對象選「<strong className="text-slate-800 dark:text-slate-100">外部 (External)</strong>」並填入你的 Gmail 完成建立。
+                  </li>
+                  <li>
+                    在左側點「<strong className="text-slate-800 dark:text-slate-100">目標對象 (Audience)</strong>」→ 找到「測試使用者 (Test users)」→ 按「<strong className="text-slate-800 dark:text-slate-100">+ ADD USERS</strong>」把你自己的 Gmail 加進去並儲存。
+                  </li>
+                  <li>
+                    在左側點「<strong className="text-slate-800 dark:text-slate-100">用戶端 (Clients)</strong>」→ 按「<strong className="text-slate-800 dark:text-slate-100">+ 建立用戶端</strong>」→ 應用程式類型選「<strong className="text-slate-800 dark:text-slate-100">網頁應用程式 (Web application)</strong>」。
+                  </li>
+                  <li>
+                    把下方兩欄的「<strong className="text-slate-800 dark:text-slate-100">JavaScript 來源 (Origin)</strong>」與「<strong className="text-slate-800 dark:text-slate-100">重新導向 URI (Redirect URI)</strong>」分別複製貼上 → 按「建立」。
+                  </li>
+                  <li>
+                    複製畫面上出現的「<strong className="text-slate-800 dark:text-slate-100">用戶端編號 (Client ID)</strong>」（結尾是 <code className="px-1 rounded bg-slate-200/70 dark:bg-slate-800">.apps.googleusercontent.com</code>）貼入下方第 2 欄 → 點「彈窗登入 Google」。
+                  </li>
+                </ol>
+
                 <div className="pt-1.5 border-t border-slate-200/70 dark:border-slate-800/70 text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
-                  <p>• 播放音樂完全透過 YouTube IFrame Player API 免費連播，不需登入或訂閱 Premium。</p>
-                  <p>• 所有金鑰與憑證僅儲存在你本機瀏覽器的 localStorage，不經過任何第三方伺服器。</p>
+                  <p>• 登入時若出現「Google 尚未驗證這個應用程式」，點左下角「進階 → 前往 TubeFlow（不安全）」即可（因是你自己建立的私人專案）。</p>
+                  <p>• 單純播放音樂完全免費，不需任何金鑰或登入。</p>
                 </div>
               </div>
             )}

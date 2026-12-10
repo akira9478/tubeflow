@@ -230,7 +230,7 @@ export async function initializeLocalFirstStore(): Promise<{
 
     // Secondary curated demo playlist to immediately demonstrate multi-source & cross-playlist overlap
     const workoutOverlapIds = [
-      'x8VYWazR5mE',
+      'by4SYYWlhEs',
       'ZRtdQ81jPUQ',
       'M2cckDmNLMI',
       '11cta61wi0g',
@@ -322,7 +322,7 @@ export async function initializeLocalFirstStore(): Promise<{
       queueId: 'active_queue',
       name: '當前播放佇列',
       trackIds: [
-        'x8VYWazR5mE',
+        'by4SYYWlhEs',
         'Km71Rr9K-Bw',
         'bu7nU9Mhpyo',
         '4NRXx6U8ABQ',
@@ -372,6 +372,67 @@ export async function initializeLocalFirstStore(): Promise<{
       updatedAt: Date.now(),
     };
     await saveQueue(activeQueue);
+  }
+
+  // Seamless migration for previously seeded demo DB: replace age-restricted MV (x8VYWazR5mE)
+  // with YOASOBI's official YouTube Music Topic audio track (by4SYYWlhEs).
+  const AGE_RESTRICTED_DEMO_ID = 'x8VYWazR5mE';
+  const TOPIC_DEMO_ID = 'by4SYYWlhEs';
+  const hasOldDemoTrack = tracks.some((t) => t.id === AGE_RESTRICTED_DEMO_ID);
+  if (hasOldDemoTrack) {
+    const replacementDemo = (demoTracksRaw as TrackMaster[]).find((t) => t.id === TOPIC_DEMO_ID);
+    if (replacementDemo) {
+      const oldTrack = tracks.find((t) => t.id === AGE_RESTRICTED_DEMO_ID);
+      const migratedTrack: TrackMaster = {
+        ...replacementDemo,
+        customTags: oldTrack?.customTags?.length ? oldTrack.customTags : replacementDemo.customTags,
+        updatedAt: Date.now(),
+      };
+      const db = await openDatabase();
+      await txPromise<void>(
+        db,
+        [STORES.TRACKS_MASTER, STORES.SOURCES_INDEX, STORES.CUSTOM_QUEUES],
+        'readwrite',
+        (tx) => {
+          const tStore = tx.objectStore(STORES.TRACKS_MASTER);
+          tStore.delete(AGE_RESTRICTED_DEMO_ID);
+          tStore.put(migratedTrack);
+
+          const sStore = tx.objectStore(STORES.SOURCES_INDEX);
+          sources = sources.map((src) => {
+            if (!src.trackIds.includes(AGE_RESTRICTED_DEMO_ID)) return src;
+            const nextDates = { ...src.addedDates };
+            if (nextDates[AGE_RESTRICTED_DEMO_ID]) {
+              nextDates[TOPIC_DEMO_ID] = nextDates[AGE_RESTRICTED_DEMO_ID];
+              delete nextDates[AGE_RESTRICTED_DEMO_ID];
+            }
+            const updatedSrc: SourceIndex = {
+              ...src,
+              trackIds: src.trackIds.map((id) =>
+                id === AGE_RESTRICTED_DEMO_ID ? TOPIC_DEMO_ID : id
+              ),
+              addedDates: nextDates,
+            };
+            sStore.put(updatedSrc);
+            return updatedSrc;
+          });
+
+          if (activeQueue && activeQueue.trackIds.includes(AGE_RESTRICTED_DEMO_ID)) {
+            activeQueue = {
+              ...activeQueue,
+              trackIds: activeQueue.trackIds.map((id) =>
+                id === AGE_RESTRICTED_DEMO_ID ? TOPIC_DEMO_ID : id
+              ),
+              updatedAt: Date.now(),
+            };
+            tx.objectStore(STORES.CUSTOM_QUEUES).put(activeQueue);
+          }
+        }
+      );
+      tracks = tracks
+        .filter((t) => t.id !== AGE_RESTRICTED_DEMO_ID)
+        .concat(migratedTrack);
+    }
   }
 
   return { tracks, sources, savedViews, activeQueue, seededDemo };

@@ -103,7 +103,7 @@ function describeYouTubeError(code: number): string {
       return '此影片已被移除或設為私人（錯誤 100）';
     case 101:
     case 150:
-      return '此影片原作者停用外部網站嵌入播放（錯誤 150），可點「開 YouTube」收聽或直接切下一首';
+      return '此影片受年齡限制或原作者停用外部嵌入播放（錯誤 150），可點「開 YouTube」收聽或直接切下一首';
     default:
       return `YouTube 播放器發生錯誤（代碼 ${code}）`;
   }
@@ -144,6 +144,8 @@ export function useYouTubePlayer({ activeTrackId, onTrackEnded }: UseYouTubePlay
   const lastEndedGuardRef = useRef<string>('');
   const volumeRef = useRef(volume);
   volumeRef.current = volume;
+  const isMutedRef = useRef(isMuted);
+  isMutedRef.current = isMuted;
 
   const setDisplayMode = useCallback((mode: YouTubeDisplayMode) => {
     setDisplayModeState(mode);
@@ -198,6 +200,9 @@ export function useYouTubePlayer({ activeTrackId, onTrackEnded }: UseYouTubePlay
               playerRef.current = target;
               loadedVideoIdRef.current = initialVideoId || null;
               try {
+                if (volumeRef.current > 0 && !isMutedRef.current) {
+                  target.unMute();
+                }
                 target.setVolume(volumeRef.current);
               } catch {
                 // ignore
@@ -225,6 +230,13 @@ export function useYouTubePlayer({ activeTrackId, onTrackEnded }: UseYouTubePlay
                   const cur = target.getCurrentTime();
                   if (Number.isFinite(dur) && dur > 0) setDurationMs(Math.round(dur * 1000));
                   if (Number.isFinite(cur) && cur >= 0) setPositionMs(Math.round(cur * 1000));
+                  if (typeof target.isMuted === 'function') {
+                    setIsMuted(Boolean(target.isMuted()));
+                  }
+                  const vol = target.getVolume();
+                  if (Number.isFinite(vol)) {
+                    setVolumeState(Math.round(vol));
+                  }
                 } catch {
                   // ignore
                 }
@@ -335,6 +347,10 @@ export function useYouTubePlayer({ activeTrackId, onTrackEnded }: UseYouTubePlay
     }
     loadedVideoIdRef.current = videoId;
     try {
+      if (!isMutedRef.current && volumeRef.current > 0) {
+        p.unMute();
+        p.setVolume(volumeRef.current);
+      }
       p.loadVideoById(videoId);
     } catch {
       setPlayerError('無法啟動 YouTube 播放，請稍後再試');
@@ -355,6 +371,10 @@ export function useYouTubePlayer({ activeTrackId, onTrackEnded }: UseYouTubePlay
     try {
       if (loadedVideoIdRef.current !== targetId) {
         loadedVideoIdRef.current = targetId;
+        if (!isMutedRef.current && volumeRef.current > 0) {
+          p.unMute();
+          p.setVolume(volumeRef.current);
+        }
         p.loadVideoById(targetId);
         return;
       }
@@ -363,6 +383,10 @@ export function useYouTubePlayer({ activeTrackId, onTrackEnded }: UseYouTubePlay
         p.pauseVideo();
         setIsPlaying(false);
       } else {
+        if (!isMutedRef.current && volumeRef.current > 0) {
+          p.unMute();
+          p.setVolume(volumeRef.current);
+        }
         p.playVideo();
       }
     } catch {
