@@ -1,5 +1,5 @@
 import type { CultureCategory, MoodCategory, TrackMaster } from '../types/music';
-import type { AiProvider } from './spotifyAuth';
+import type { AiProvider } from './youtubeAuth';
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const CLAUDE_API_BASE = 'https://api.anthropic.com/v1';
@@ -14,7 +14,7 @@ export const DEFAULT_MODELS_BY_PROVIDER: Record<AiProvider, string[]> = {
 export const DEFAULT_GEMINI_MODELS = DEFAULT_MODELS_BY_PROVIDER.gemini;
 
 function modelStorageKey(provider: AiProvider): string {
-  return provider === 'gemini' ? 'crateflow_gemini_model' : `crateflow_${provider}_model`;
+  return provider === 'gemini' ? 'tubeflow_gemini_model' : `tubeflow_${provider}_model`;
 }
 
 export function getSelectedAiModel(provider: AiProvider): string {
@@ -106,7 +106,7 @@ export interface DailyAiUsage {
   lastModel: string;
 }
 
-const USAGE_STORAGE_KEY = 'crateflow_gemini_daily_usage';
+const USAGE_STORAGE_KEY = 'tubeflow_ai_daily_usage';
 
 function getTodayStr(): string {
   const d = new Date();
@@ -735,8 +735,8 @@ export async function discoverNewTracksWithAI(params: {
   ]
 }
 規則：
-1. 推薦 ${params.count} 首真實存在於 Spotify 的歌曲，盡量避開使用者曲庫範例中已有的歌曲。
-2. 歌名與歌手請使用常見標準名稱以利 Spotify 精準搜尋。`;
+1. 推薦 ${params.count} 首真實存在於 YouTube / YouTube Music 的歌曲，盡量避開使用者曲庫範例中已有的歌曲。
+2. 歌名與歌手請使用常見標準名稱以利 YouTube 精準搜尋。`;
 
   const userPrompt = `使用者需求：${params.prompt.trim() || '請依我選擇的標籤推薦相似風格的新歌'}
 偏好文化圈：${params.selectedCultures.length ? params.selectedCultures.join('、') : '不限'}
@@ -790,7 +790,7 @@ export async function identifySongWithAI(params: {
   "summary": "1句繁體中文總結（若下方沒有連網查證資料，請誠實註明為純語音推論，不可假稱經過搜尋）",
   "candidates": [
     {
-      "name": "歌曲在 Spotify 上的正式原名（勿加括號註解）",
+      "name": "歌曲在 YouTube / YouTube Music 上的正式原名（勿加括號註解）",
       "artist": "歌手正式名稱",
       "confidence": "高 / 中 / 低",
       "matchedLyric": "對應到的真實原文歌詞片段",

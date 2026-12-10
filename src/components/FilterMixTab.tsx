@@ -48,7 +48,7 @@ interface FilterMixTabProps {
   onPlayNow: (trackId: string) => void;
   onPlayNext: (trackId: string) => void;
   onAddToQueue: (trackIds: string[], replace?: boolean) => void;
-  onExportToSpotify: (trackIds: string[]) => void;
+  onExportToYouTube: (trackIds: string[]) => void;
   onEditTrack: (track: TrackMaster) => void;
 }
 
@@ -74,7 +74,7 @@ export function FilterMixTab({
   onPlayNow,
   onPlayNext,
   onAddToQueue,
-  onExportToSpotify,
+  onExportToYouTube,
   onEditTrack,
 }: FilterMixTabProps) {
   const [sortBy, setSortBy] = useState<SortKey>('added_desc');
@@ -360,8 +360,8 @@ export function FilterMixTab({
             disabled={!hasLikedSource}
             title={
               hasLikedSource
-                ? '排除已存在於「我的已按讚歌曲」中的曲目，適合從匯入歌單挖寶'
-                : '同步「我的已按讚歌曲」後即可啟用新歌挖寶排除功能'
+                ? '排除已存在於「我的按讚音樂」中的曲目，適合從匯入歌單挖寶'
+                : '同步「我的按讚音樂」後即可啟用新歌挖寶排除功能'
             }
             className={`h-9 px-3 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
               rules.excludeLiked
@@ -693,12 +693,12 @@ export function FilterMixTab({
           </div>
         </div>
 
-        {/* Dynamic Genre & Tag Facets (Spotify + MusicBrainz + Custom Tags) */}
+        {/* Dynamic Genre & Tag Facets (MusicBrainz + Last.fm + Custom Tags) */}
         {result.tagFacets.length > 0 && (
           <div className="space-y-2 pt-3 border-t border-slate-200/80 dark:border-slate-800/80">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                曲風與標籤（Spotify · MusicBrainz · 自訂，共 {result.tagFacets.length} 種）
+                曲風與標籤（MusicBrainz · 自訂，共 {result.tagFacets.length} 種）
               </span>
               {result.tagFacets.length > 14 && (
                 <button
@@ -847,8 +847,8 @@ export function FilterMixTab({
             <button
               type="button"
               disabled={sortedEntries.length === 0}
-              onClick={() => onExportToSpotify(sortedEntries.map((e) => e.track.id))}
-              title="將目前篩選結果直接存成 Spotify 歌單（支援 Android Auto 直接播放）"
+              onClick={() => onExportToYouTube(sortedEntries.map((e) => e.track.id))}
+              title="將目前篩選結果直接存成 YouTube / YouTube Music 歌單"
               className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-emerald-600/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <ListMusic className="w-3.5 h-3.5" />

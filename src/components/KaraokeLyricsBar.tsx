@@ -10,7 +10,6 @@ interface KaraokeLyricsBarProps {
   positionMs: number;
   durationMs: number;
   isPlaying: boolean;
-  playerMode: 'embed' | 'sdk' | 'ios_connect';
   onSeek: (ms: number) => void;
 }
 
@@ -21,7 +20,6 @@ export function KaraokeLyricsBar({
   positionMs,
   durationMs,
   isPlaying,
-  playerMode,
   onSeek,
 }: KaraokeLyricsBarProps) {
   const [lyrics, setLyrics] = useState<LyricsResult | null>(null);
@@ -169,7 +167,7 @@ export function KaraokeLyricsBar({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {hasSynced && playerMode !== 'embed' && (
+            {hasSynced && (
               <div
                 className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 dark:border-slate-700/80 px-1 py-0.5 bg-slate-100/80 dark:bg-slate-900/70 font-mono-nums"
                 title="歌詞時間軸微調（每次 ±0.5 秒）"
@@ -222,15 +220,6 @@ export function KaraokeLyricsBar({
             <p className="text-base font-medium text-slate-500 dark:text-slate-400">
               ♪ 純音樂曲目（Instrumental）
             </p>
-          ) : playerMode === 'embed' ? (
-            <div className="space-y-1">
-              <p className="text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100 line-clamp-1">
-                {syncedLines.find((l) => l.text)?.text || lyrics?.plain[0] || '未找到此曲歌詞'}
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Embed 試聽模式無法讀取即時秒數；登入 Spotify Premium 即可啟用卡拉 OK 即時對軸
-              </p>
-            </div>
           ) : hasSynced ? (
             <div className="w-full space-y-1.5">
               {/* Line 1: Active Karaoke Sweep Line */}

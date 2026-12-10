@@ -1,4 +1,4 @@
-name: Deploy CrateFlow to GitHub Pages
+name: Deploy TubeFlow to GitHub Pages
 
 on:
   push:
@@ -34,8 +34,9 @@ jobs:
 
       - name: Build production bundle
         env:
-          # Optional public PKCE Client ID from Repository Variables (never bake private API keys)
-          VITE_SPOTIFY_CLIENT_ID: ${{ vars.VITE_SPOTIFY_CLIENT_ID }}
+          # Optional public keys/IDs from Repository Variables (never bake private secrets)
+          VITE_YOUTUBE_API_KEY: ${{ vars.VITE_YOUTUBE_API_KEY }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
         run: npm run build
 
       - name: Setup GitHub Pages

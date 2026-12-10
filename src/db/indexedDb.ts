@@ -7,7 +7,7 @@ import type {
   TrackMaster,
 } from '../types/music';
 
-export const DB_NAME = 'crateflow_spotify_db';
+export const DB_NAME = 'tubeflow_youtube_db';
 export const DB_VERSION = 1;
 
 export const STORES = {
@@ -201,7 +201,7 @@ export async function initializeLocalFirstStore(): Promise<{
   let seededDemo = false;
 
   const demoDismissed =
-    typeof localStorage !== 'undefined' && localStorage.getItem('crateflow_demo_dismissed') === '1';
+    typeof localStorage !== 'undefined' && localStorage.getItem('tubeflow_demo_dismissed') === '1';
 
   if (tracks.length === 0 && sources.length === 0 && !demoDismissed) {
     seededDemo = true;
@@ -230,12 +230,12 @@ export async function initializeLocalFirstStore(): Promise<{
 
     // Secondary curated demo playlist to immediately demonstrate multi-source & cross-playlist overlap
     const workoutOverlapIds = [
-      '3dPtXHP0oXQ4HCWHsOA9js',
-      '7ovUcF5uHTBRzUpB6ZOmvt',
-      '3khEEPRyBeOUabbmOPJzAG',
-      '0a4MMyCrzT0En247IhqZbD',
-      '0VjIjW4GlUZAMYd2vXMi3b',
-      '3n3Ppam7vgaVa1iaRUc9Lp',
+      'x8VYWazR5mE',
+      'ZRtdQ81jPUQ',
+      'M2cckDmNLMI',
+      '11cta61wi0g',
+      '4NRXx6U8ABQ',
+      'gGdGFtwCNBE',
     ];
     const demoWorkoutSource: SourceIndex = {
       sourceId: 'demo_workout_mix',
@@ -322,11 +322,11 @@ export async function initializeLocalFirstStore(): Promise<{
       queueId: 'active_queue',
       name: '當前播放佇列',
       trackIds: [
-        '3dPtXHP0oXQ4HCWHsOA9js',
-        '3r8RuvgbX9s7ammBn07D3W',
-        '0rIAC4PXANcKmitJfoqmVm',
-        '0VjIjW4GlUZAMYd2vXMi3b',
-        '5UWwZ5allwc4ekdvRCzK53',
+        'x8VYWazR5mE',
+        'Km71Rr9K-Bw',
+        'bu7nU9Mhpyo',
+        '4NRXx6U8ABQ',
+        'TK1Ij_-mank',
       ],
       currentIndex: 0,
       updatedAt: now,

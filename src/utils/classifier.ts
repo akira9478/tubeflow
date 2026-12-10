@@ -1,6 +1,6 @@
 import type { AudioFeatures, CultureCategory, MoodCategory } from '../types/music';
 
-const NOISY_LASTFM_TAGS = new Set([
+const NOISY_TAGS = new Set([
   'seen live',
   'favorites',
   'favourite',
@@ -15,6 +15,9 @@ const NOISY_LASTFM_TAGS = new Set([
   'amazing',
   'best',
   'spotify',
+  'youtube',
+  'music video',
+  'official video',
   'under 2000 listeners',
   'my favorites',
   'great',
@@ -29,29 +32,96 @@ const NOISY_LASTFM_TAGS = new Set([
 export function filterValidLastFmTags(tags: string[]): string[] {
   return tags
     .map((t) => t.trim().toLowerCase())
-    .filter((t) => t.length >= 2 && t.length <= 32 && !NOISY_LASTFM_TAGS.has(t));
+    .filter((t) => t.length >= 2 && t.length <= 32 && !NOISY_TAGS.has(t));
 }
 
 const INSTRUMENTAL_TITLE_RE =
   /\b(instrumental|off vocal|ost|bgm|soundtrack|score|karaoke|ver\.?\s*inst)\b|純音樂|演奏版|配樂/i;
 
-const CALM_TITLE_RE = /\b(acoustic|piano|unplugged|lullaby|ambient|ballad)\b|鋼琴|木吉他|不插電/i;
+const CALM_TITLE_RE =
+  /\b(acoustic|piano|unplugged|lullaby|ambient|ballad|sleep|chill|lo-?fi)\b|鋼琴|木吉他|不插電|抒情|晚安/i;
+
+const HIGH_ENERGY_GENRES = [
+  'metal',
+  'punk',
+  'hard rock',
+  'j-rock',
+  'anime rock',
+  'rock',
+  'edm',
+  'drum and bass',
+  'dubstep',
+  'phonk',
+  'workout',
+  'eurobeat',
+  'hyperpop',
+  'hardcore',
+  'trap',
+  'electronic',
+  'dance-pop',
+  'electropop',
+  'techno',
+  'trance',
+];
+
+const INSTRUMENTAL_GENRES = [
+  'soundtrack',
+  'orchestral',
+  'classical',
+  'piano',
+  'instrumental',
+  'lo-fi',
+  'lofi',
+  'ambient',
+  'post-rock',
+  'video game music',
+  'score',
+  'neoclassical',
+  'study beats',
+];
+
+const CHILL_GENRES = [
+  'ballad',
+  'acoustic',
+  'folk',
+  'chill',
+  'jazz',
+  'soul',
+  'dream pop',
+  'shoegaze',
+  'bedroom pop',
+  'singer-songwriter',
+  'indie folk',
+  'r&b',
+  'slow',
+  'sad',
+  'blues',
+];
 
 /**
- * Section 5: Track-level auto-classification for Mood / Energy.
+ * Track-level auto-classification for Mood / Energy.
+ * Works both with AudioFeatures (when available) and with title + genre heuristics (for YouTube tracks).
  */
 export function classifyMood(
   audio: AudioFeatures | null,
   trackName: string,
-  albumName: string
+  albumName: string,
+  rawGenres: string[] = []
 ): MoodCategory {
   const titleAndAlbum = `${trackName} ${albumName}`;
+  const joinedTags = rawGenres.map((g) => g.toLowerCase()).join(' | ');
 
   if (
     (audio && audio.instrumentalness > 0.5) ||
-    INSTRUMENTAL_TITLE_RE.test(titleAndAlbum)
+    INSTRUMENTAL_TITLE_RE.test(titleAndAlbum) ||
+    (!audio && INSTRUMENTAL_GENRES.some((kw) => joinedTags.includes(kw)))
   ) {
-    return '專注 / 純音樂';
+    const isAnimeVocal =
+      (joinedTags.includes('j-pop') || joinedTags.includes('j-rock')) &&
+      (!audio || audio.instrumentalness < 0.45);
+    if (!isAnimeVocal) {
+      return '專注 / 純音樂';
+    }
   }
 
   if (audio) {
@@ -64,7 +134,6 @@ export function classifyMood(
     if (audio.energy >= 0.55 && audio.energy <= 0.78 && audio.danceability > 0.6) {
       return '輕快 / 律動';
     }
-    // Clean tie-breaker for tracks in the narrow boundary zone (0.42..0.78)
     if (audio.energy >= 0.62 || audio.tempo >= 122) {
       return '輕快 / 律動';
     }
@@ -73,6 +142,15 @@ export function classifyMood(
 
   if (CALM_TITLE_RE.test(trackName)) {
     return '深夜 / 舒緩';
+  }
+
+  if (joinedTags) {
+    if (CHILL_GENRES.some((kw) => joinedTags.includes(kw)) && !HIGH_ENERGY_GENRES.some((kw) => joinedTags.includes(kw))) {
+      return '深夜 / 舒緩';
+    }
+    if (HIGH_ENERGY_GENRES.some((kw) => joinedTags.includes(kw))) {
+      return '高燃 / 運動';
+    }
   }
 
   return '輕快 / 律動';
@@ -189,8 +267,8 @@ const WESTERN_GENRE_KEYWORDS = [
 ];
 
 /**
- * Section 5: Normalize genres, tags, audio & script cues into cultures.
- * Never forces a guess when only ambiguous Spotify metadata (e.g. Hanzi/Kanji without tags) is present.
+ * Normalize genres, tags, audio & script cues into cultures.
+ * Never forces a guess when only ambiguous metadata (e.g. bare Hanzi/Kanji without tags) is present.
  */
 export function classifyCulture(
   rawGenres: string[],
@@ -202,13 +280,11 @@ export function classifyCulture(
   const joinedTags = rawGenres.map((g) => g.toLowerCase()).join(' | ');
   const textSample = `${artists.join(' ')} ${trackName} ${albumName}`;
 
-  // Strong instrumental / pure score check
   if (
     (audio && audio.instrumentalness > 0.65) ||
     INSTRUMENTAL_KEYWORDS.some((kw) => joinedTags.includes(kw)) ||
     INSTRUMENTAL_TITLE_RE.test(`${trackName} ${albumName}`)
   ) {
-    // Allow anime vocal songs to remain 日系 unless instrumentalness is genuinely high
     const isAnimeVocal =
       (joinedTags.includes('j-pop') || joinedTags.includes('j-rock')) &&
       (!audio || audio.instrumentalness < 0.45);
@@ -217,22 +293,18 @@ export function classifyCulture(
     }
   }
 
-  // Unambiguous Japanese tags or Kana script
   if (JAPANESE_KEYWORDS.some((kw) => joinedTags.includes(kw)) || KANA_RE.test(textSample)) {
     return '日系';
   }
 
-  // Unambiguous Korean tags or Hangul script
   if (KOREAN_KEYWORDS.some((kw) => joinedTags.includes(kw)) || HANGUL_RE.test(textSample)) {
     return '韓系';
   }
 
-  // Explicit Mandopop / Cantopop / C-pop tags (never guess from bare Hanzi/Kanji alone)
   if (MANDOPOP_KEYWORDS.some((kw) => joinedTags.includes(kw))) {
     return '華語';
   }
 
-  // Explicit Western origin tags, or Western genres on non-CJK text
   if (WESTERN_EXPLICIT_KEYWORDS.some((kw) => joinedTags.includes(kw))) {
     return '歐美';
   }

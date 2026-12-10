@@ -33,22 +33,34 @@ export interface AudioFeatures {
 
 /**
  * enrichStatus:
- * 0 = basic metadata fetched from Spotify
- * 1 = ReccoBeats audio features populated
+ * 0 = basic metadata fetched from YouTube Data API v3 (cleaned title/artist)
+ * 1 = ready for stage-3 community tag enrichment
  * 2 = full enrichment & classification complete
  */
 export type EnrichStatus = 0 | 1 | 2;
 
 export interface TrackMaster {
+  /** YouTube 11-character Video ID */
   id: string;
+  /** Canonical URI: youtube:video:{id} */
   uri: string;
+  /** Cleaned song title (noise stripped via youtubeTitleCleaner) */
   name: string;
+  /** Original raw YouTube video title before cleaning */
+  rawTitle?: string;
   artists: string[];
+  /** YouTube Channel IDs */
   artistIds: string[];
+  /** Album name (when available) or cleaned channel name */
   albumName: string;
+  /** Original YouTube channel title */
+  channelTitle?: string;
   cover: string;
   releaseYear: number;
+  /** Log-scaled 0-100 score derived from YouTube viewCount */
   popularity: number;
+  /** Raw YouTube video view count */
+  viewCount?: number;
   durationMs?: number;
   audio: AudioFeatures | null;
   rawGenres: string[];
@@ -113,36 +125,27 @@ export type TagEnrichProvider = 'musicbrainz' | 'lastfm' | 'none';
 export interface EnrichProgress {
   running: boolean;
   paused: boolean;
-  stage: 'idle' | 'spotify_artists' | 'reccobeats' | 'lastfm' | 'musicbrainz' | 'done' | 'error';
+  stage: 'idle' | 'musicbrainz' | 'lastfm' | 'done' | 'error';
   processed: number;
   total: number;
   message: string;
 }
 
-export interface SpotifyAuthTokens {
+export interface YouTubeAuthTokens {
   accessToken: string;
-  refreshToken: string;
   expiresAt: number;
 }
 
-export interface SpotifyUserProfile {
+export interface YouTubeUserProfile {
   id: string;
-  display_name: string;
-  email?: string;
-  product?: string;
-  images?: { url: string }[];
+  title: string;
+  customUrl?: string;
+  avatarUrl?: string;
 }
 
-export interface SpotifyDevice {
-  id: string;
-  is_active: boolean;
-  is_restricted: boolean;
-  name: string;
-  type: string;
-  volume_percent: number | null;
-}
+export type YouTubeChartRegion = 'TW' | 'JP' | 'KR' | 'US';
 
-export type TopTrackRange = 'short_term' | 'medium_term' | 'long_term';
+export type YouTubeDisplayMode = 'video' | 'cover';
 
 export interface BackupPayload {
   version: number;

@@ -1,41 +1,41 @@
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import {
+  Disc3,
+  ExternalLink,
   GripVertical,
   ListEnd,
   ListMusic,
   Pause,
   Play,
-  RefreshCw,
   Shuffle,
   SkipBack,
   SkipForward,
-  Smartphone,
   Trash2,
+  Video,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
-import type { CustomQueue, SpotifyDevice, TrackMaster } from '../types/music';
+import type { CustomQueue, TrackMaster, YouTubeDisplayMode } from '../types/music';
 import { TrackCover } from './TrackCover';
 
 interface QueuePlayerPanelProps {
   queue: CustomQueue;
   trackMap: Map<string, TrackMaster>;
-  isDark: boolean;
-  isAuthenticated: boolean;
-  playerMode: 'embed' | 'sdk' | 'ios_connect';
-  sdkReady: boolean;
-  sdkDeviceId: string | null;
+  playerContainerRef: RefObject<HTMLDivElement | null>;
+  playerReady: boolean;
   isPlaying: boolean;
   positionMs: number;
   durationMs: number;
+  volume: number;
+  isMuted: boolean;
   playerError: string | null;
-  devices: SpotifyDevice[];
-  targetDeviceId: string | null;
-  forceEmbedFallback: boolean;
-  onToggleEmbedFallback: () => void;
-  onSelectDevice: (deviceId: string) => void;
-  onRefreshDevices: () => void;
+  displayMode: YouTubeDisplayMode;
+  onToggleDisplayMode: () => void;
   onTogglePlay: () => void;
   onSeek: (ms: number) => void;
+  onSetVolume: (vol: number) => void;
+  onToggleMute: () => void;
   onJumpToIndex: (index: number) => void;
   onPrev: () => void;
   onNext: () => void;
@@ -57,23 +57,20 @@ function formatMs(ms: number): string {
 export function QueuePlayerPanel({
   queue,
   trackMap,
-  isDark,
-  isAuthenticated,
-  playerMode,
-  sdkReady,
-  sdkDeviceId,
+  playerContainerRef,
+  playerReady,
   isPlaying,
   positionMs,
   durationMs,
+  volume,
+  isMuted,
   playerError,
-  devices,
-  targetDeviceId,
-  forceEmbedFallback,
-  onToggleEmbedFallback,
-  onSelectDevice,
-  onRefreshDevices,
+  displayMode,
+  onToggleDisplayMode,
   onTogglePlay,
   onSeek,
+  onSetVolume,
+  onToggleMute,
   onJumpToIndex,
   onPrev,
   onNext,
@@ -131,6 +128,7 @@ export function QueuePlayerPanel({
 
   const hasPrev = queue.currentIndex > 0;
   const hasNext = queue.currentIndex < queue.trackIds.length - 1;
+  const showMiniVideo = Boolean(activeTrack && displayMode === 'video');
 
   return (
     <aside className="flex flex-col h-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] overflow-hidden">
@@ -138,86 +136,90 @@ export function QueuePlayerPanel({
       <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            {playerMode === 'embed'
-              ? 'Spotify 試聽播放器'
-              : playerMode === 'ios_connect'
-                ? 'Spotify App 連播（本機 / 跨裝置）'
-                : 'Web Playback SDK 連播'}
+            YouTube 免費連播播放器
           </h2>
 
-          {isAuthenticated && (
+          {/* Seamless Mini-Video / Cover-Only Switch (never unmounts iframe) */}
+          <div className="inline-flex items-center gap-1.5">
+            {activeTrack && (
+              <a
+                href={`https://www.youtube.com/watch?v=${activeTrack.id}`}
+                target="_blank"
+                rel="noreferrer"
+                title="在 YouTube 開啟此影片"
+                className="h-7 px-2 inline-flex items-center gap-1 text-[11px] font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 whitespace-nowrap"
+              >
+                <ExternalLink className="w-3 h-3" />
+                YouTube
+              </a>
+            )}
             <button
               type="button"
-              onClick={onToggleEmbedFallback}
-              className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 whitespace-nowrap cursor-pointer"
+              onClick={onToggleDisplayMode}
+              title={displayMode === 'video' ? '切換為純封面模式（背景持續播放不中斷）' : '切換為迷你影片模式'}
+              className="h-7 px-2 inline-flex items-center gap-1 text-[11px] font-medium rounded border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 whitespace-nowrap cursor-pointer"
             >
-              {forceEmbedFallback ? '切回 SDK 連播' : '改用 Embed 試聽'}
+              {displayMode === 'video' ? (
+                <>
+                  <Disc3 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                  純封面
+                </>
+              ) : (
+                <>
+                  <Video className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                  迷你影片
+                </>
+              )}
             </button>
-          )}
+          </div>
         </div>
 
         {playerError && (
-          <div className="px-3 py-2 rounded-md bg-amber-500/10 border border-amber-500/30 text-xs text-amber-700 dark:text-amber-300">
-            {playerError}
+          <div className="px-3 py-2 rounded-md bg-amber-500/10 border border-amber-500/30 text-xs text-amber-700 dark:text-amber-300 flex items-center justify-between gap-2">
+            <span className="leading-snug">{playerError}</span>
+            {hasNext && (
+              <button
+                type="button"
+                onClick={onNext}
+                className="px-2 py-1 text-[11px] font-medium rounded border border-amber-500/50 hover:bg-amber-500/15 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                跳下一首
+              </button>
+            )}
           </div>
         )}
 
-        {/* Dual-Mode Player Body */}
+        {/* Persistent YouTube IFrame Host: visually hidden (yet >= 240x135) in cover mode so playback never stops */}
+        <div
+          className={
+            showMiniVideo
+              ? 'relative w-full aspect-video rounded-lg overflow-hidden bg-black border border-slate-200 dark:border-slate-800'
+              : 'fixed -left-[9999px] top-0 w-[240px] h-[135px] opacity-0 pointer-events-none overflow-hidden'
+          }
+          aria-hidden={!showMiniVideo}
+        >
+          <div ref={playerContainerRef} className="w-full h-full" />
+        </div>
+
+        {/* Track Card + Transport Controls */}
         {!activeTrack ? (
           <div className="py-8 px-4 rounded-md bg-[#F6F7F9] dark:bg-[#0B0E11] border border-dashed border-slate-200 dark:border-slate-800 text-center">
             <p className="text-xs text-slate-500 dark:text-slate-400">
               佇列目前為空，請從左側點擊曲目或加入篩選結果開始播放。
             </p>
           </div>
-        ) : playerMode === 'embed' ? (
-          /* Mode 1: Unauthenticated / Demo Spotify Embed <iframe> */
-          <div className="space-y-2.5">
-            <iframe
-              key={`${activeTrack.id}-${isDark ? 'dark' : 'light'}`}
-              title={`Spotify Embed - ${activeTrack.name}`}
-              src={`https://open.spotify.com/embed/track/${activeTrack.id}?utm_source=generator&theme=${isDark ? '0' : '1'}`}
-              width="100%"
-              height="152"
-              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-              loading="lazy"
-              className="rounded-lg border-0 bg-transparent"
-            />
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-mono-nums text-slate-500 dark:text-slate-400">
-                第 {queue.currentIndex + 1} / {queue.trackIds.length} 首
-              </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={!hasPrev}
-                  onClick={onPrev}
-                  className="h-7 px-2.5 inline-flex items-center gap-1 rounded border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <SkipBack className="w-3.5 h-3.5" />
-                  上一首
-                </button>
-                <button
-                  type="button"
-                  disabled={!hasNext}
-                  onClick={onNext}
-                  className="h-7 px-2.5 inline-flex items-center gap-1 rounded border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  下一首
-                  <SkipForward className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
         ) : (
-          /* Mode 2: Authenticated Premium Web Playback SDK / iOS Connect Remote */
           <div className="rounded-lg bg-[#F6F7F9] dark:bg-[#0B0E11] border border-slate-200 dark:border-slate-800 p-3.5 space-y-3">
+            {/* Compact Track Info (shown with Cover in cover-only mode, or crisp title row under mini-video) */}
             <div className="flex items-center gap-3">
-              <TrackCover
-                src={activeTrack.cover}
-                title={activeTrack.name}
-                culture={activeTrack.normalizedCulture}
-                size="lg"
-              />
+              {displayMode === 'cover' && (
+                <TrackCover
+                  src={activeTrack.cover}
+                  title={activeTrack.name}
+                  culture={activeTrack.normalizedCulture}
+                  size="lg"
+                />
+              )}
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                   {activeTrack.name}
@@ -225,14 +227,14 @@ export function QueuePlayerPanel({
                 <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                   {activeTrack.artists.join(', ')}
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                   {activeTrack.normalizedCulture} · {activeTrack.moodCategory}
                   {activeTrack.audio ? ` · ${Math.round(activeTrack.audio.tempo)} BPM` : ''}
                 </p>
               </div>
             </div>
 
-            {/* Seekable Progress Bar (buffered drag to avoid ticker/event jitter) */}
+            {/* Seekable Progress Bar */}
             <div className="space-y-1">
               <input
                 type="range"
@@ -251,11 +253,12 @@ export function QueuePlayerPanel({
               </div>
             </div>
 
-            {/* Transport Controls */}
-            <div className="flex items-center justify-between">
+            {/* Transport & Volume Controls */}
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-mono-nums text-slate-500 dark:text-slate-400">
                 {queue.currentIndex + 1} / {queue.trackIds.length}
               </span>
+
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -288,60 +291,35 @@ export function QueuePlayerPanel({
                   <SkipForward className="w-4 h-4" />
                 </button>
               </div>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                {playerMode === 'sdk'
-                  ? sdkReady
-                    ? '自動連播就緒'
-                    : '連線 SDK 中...'
-                  : 'App 遙控'}
-              </span>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={onToggleMute}
+                  aria-label={isMuted || volume === 0 ? '取消靜音' : '靜音'}
+                  className="p-1 text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                >
+                  {isMuted || volume === 0 ? (
+                    <VolumeX className="w-3.5 h-3.5" />
+                  ) : (
+                    <Volume2 className="w-3.5 h-3.5" />
+                  )}
+                </button>
+                <input
+                  type="range"
+                  aria-label="音量"
+                  min={0}
+                  max={100}
+                  value={isMuted ? 0 : volume}
+                  onChange={(e) => onSetVolume(Number(e.target.value))}
+                  className="w-14 accent-emerald-600 h-1 cursor-pointer"
+                />
+              </div>
             </div>
 
-            {/* Device Selector (Essential for iOS Connect & multi-device control) */}
-            <div className="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <Smartphone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <select
-                aria-label="選擇播放裝置"
-                value={targetDeviceId || ''}
-                onChange={(e) => onSelectDevice(e.target.value)}
-                className="flex-1 h-7 px-2 text-xs rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] text-slate-700 dark:text-slate-200 truncate"
-              >
-                {playerMode === 'sdk' && sdkReady && sdkDeviceId && (
-                  <option value={sdkDeviceId}>CrateFlow Web Player (本瀏覽器)</option>
-                )}
-                {devices
-                  .filter((d) => d.id !== sdkDeviceId)
-                  .map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name} ({d.type})
-                    </option>
-                  ))}
-                {!sdkReady && devices.length === 0 && (
-                  <option value="">
-                    {playerMode === 'ios_connect'
-                      ? '先開啟本機 Spotify App 再點重新整理'
-                      : '正在連線播放器，或開啟 Spotify App 後點重新整理'}
-                  </option>
-                )}
-              </select>
-              {playerMode === 'ios_connect' && (
-                <a
-                  href="spotify://"
-                  title="開啟這台 iPad / iPhone 上的 Spotify App 以喚醒本機播放裝置"
-                  className="h-7 px-2 inline-flex items-center text-[11px] font-medium rounded border border-emerald-600/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 whitespace-nowrap shrink-0"
-                >
-                  開 Spotify
-                </a>
-              )}
-              <button
-                type="button"
-                onClick={onRefreshDevices}
-                title="重新掃描 Spotify 裝置"
-                aria-label="重新掃描裝置"
-                className="p-1.5 rounded border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-              </button>
+            <div className="flex items-center justify-between text-[10px] text-slate-400 dark:text-slate-500 pt-1 border-t border-slate-200/70 dark:border-slate-800/70">
+              <span>{playerReady ? 'YouTube IFrame 連播就緒' : '載入 YouTube 播放器中...'}</span>
+              <span>{displayMode === 'video' ? '迷你影片模式' : '純封面模式'}</span>
             </div>
           </div>
         )}
@@ -363,7 +341,7 @@ export function QueuePlayerPanel({
             type="button"
             disabled={queue.trackIds.length === 0}
             onClick={onExportPlaylist}
-            title="將目前自訂佇列存成 Spotify 歌單（支援 Android Auto 直接播放）"
+            title="將目前自訂佇列一鍵存成 YouTube / YouTube Music 歌單"
             className="h-7 px-2 inline-flex items-center gap-1 text-xs font-medium rounded border border-emerald-600/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 whitespace-nowrap cursor-pointer disabled:opacity-40"
           >
             <ListMusic className="w-3 h-3" />

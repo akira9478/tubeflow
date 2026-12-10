@@ -47,7 +47,9 @@ function matchesSearch(track: TrackMaster, query: string): boolean {
   if (!query) return true;
   const q = query.toLowerCase();
   if (track.name.toLowerCase().includes(q)) return true;
+  if (track.rawTitle && track.rawTitle.toLowerCase().includes(q)) return true;
   if (track.albumName.toLowerCase().includes(q)) return true;
+  if (track.channelTitle && track.channelTitle.toLowerCase().includes(q)) return true;
   if (track.artists.some((a) => a.toLowerCase().includes(q))) return true;
   if (track.customTags.some((t) => t.toLowerCase().includes(q))) return true;
   if (track.rawGenres.some((g) => g.toLowerCase().includes(q))) return true;

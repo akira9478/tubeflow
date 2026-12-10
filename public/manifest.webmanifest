@@ -1,7 +1,7 @@
 {
-  "name": "CrateFlow — Spotify 曲庫分析與自訂佇列播放器",
-  "short_name": "CrateFlow",
-  "description": "純前端 Local-First Spotify 動態曲庫分析、多條件交集篩選、卡拉 OK 同步歌詞與自訂佇列連播播放器。",
+  "name": "TubeFlow — YouTube / YouTube Music 曲庫分析與自訂佇列播放器",
+  "short_name": "TubeFlow",
+  "description": "純前端 Local-First YouTube / YouTube Music 動態曲庫分析、多條件交集篩選、卡拉 OK 同步歌詞與免費完整自訂佇列連播播放器。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

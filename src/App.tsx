@@ -26,7 +26,7 @@ import { ImportPlaylistModal } from './components/ImportPlaylistModal';
 import { KaraokeLyricsBar } from './components/KaraokeLyricsBar';
 import { QueuePlayerPanel } from './components/QueuePlayerPanel';
 import { SmartRecommendTab } from './components/SmartRecommendTab';
-import { SpotifySettingsModal } from './components/SpotifySettingsModal';
+import { YouTubeSettingsModal } from './components/YouTubeSettingsModal';
 import {
   deleteSavedView,
   deleteSource,
@@ -43,33 +43,33 @@ import {
   upsertTrack,
   upsertTracks,
 } from './db/indexedDb';
-import { useSpotifyPlayer } from './hooks/useSpotifyPlayer';
+import { useYouTubePlayer } from './hooks/useYouTubePlayer';
 import {
-  fetchCurrentUserProfile,
-  fetchUserTopTracks,
-  importSpotifyPlaylist,
-  syncLikedSongsIncremental,
-} from './services/spotifyApi';
+  fetchCurrentYouTubeChannel,
+  fetchYouTubeMusicCharts,
+  importYouTubePlaylist,
+  syncLikedVideosIncremental,
+} from './services/youtubeApi';
 import {
-  clearSpotifyAuth,
-  exchangeCodeForTokens,
+  acceptGoogleOAuthToken,
+  clearYouTubeAuth,
   getLastFmApiKey,
   getStoredTokens,
   getTagEnrichProvider,
-  getValidAccessToken,
+  getYouTubeApiKey,
   handleOAuthCallbackIfPresent,
-  PKCE_CALLBACK_MSG_TYPE,
-  startSpotifyPkceLogin,
-} from './services/spotifyAuth';
+  OAUTH_CALLBACK_MSG_TYPE,
+  startGoogleOAuthLogin,
+} from './services/youtubeAuth';
 import type {
   CustomQueue,
   EnrichProgress,
   FilterRules,
   SavedView,
   SourceIndex,
-  SpotifyUserProfile,
-  TopTrackRange,
   TrackMaster,
+  YouTubeChartRegion,
+  YouTubeUserProfile,
 } from './types/music';
 import { classifyCulture } from './utils/classifier';
 import { computeFilteredLibrary, createDefaultFilterRules } from './utils/filterEngine';
@@ -83,7 +83,7 @@ interface ToastMessage {
 export default function App() {
   // Theme state (Dark default, persisted in localStorage)
   const [isDark, setIsDark] = useState<boolean>(() => {
-    const saved = localStorage.getItem('crateflow_theme');
+    const saved = localStorage.getItem('tubeflow_theme');
     return saved ? saved === 'dark' : true;
   });
 
@@ -103,29 +103,31 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'filter' | 'charts' | 'recommend'>('filter');
   const [rules, setRules] = useState<FilterRules>(() => createDefaultFilterRules([]));
   const [categoryThreshold, setCategoryThreshold] = useState<number>(() => {
-    const saved = Number(localStorage.getItem('crateflow_cat_threshold'));
+    const saved = Number(localStorage.getItem('tubeflow_cat_threshold'));
     return Number.isFinite(saved) && saved >= 1 ? saved : 10;
   });
   const [artistThreshold, setArtistThreshold] = useState<number>(() => {
-    const saved = Number(localStorage.getItem('crateflow_art_threshold'));
+    const saved = Number(localStorage.getItem('tubeflow_art_threshold'));
     return Number.isFinite(saved) && saved >= 1 ? saved : 5;
   });
 
-  // Spotify Auth & Manual Sync State (never auto-fetches on load)
+  // YouTube Auth & API Key State (never auto-fetches YouTube Data API on page load)
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => Boolean(getStoredTokens()));
-  const [userProfile, setUserProfile] = useState<SpotifyUserProfile | null>(null);
+  const [hasApiKey, setHasApiKey] = useState<boolean>(() => Boolean(getYouTubeApiKey()));
+  const [userProfile, setUserProfile] = useState<YouTubeUserProfile | null>(null);
   const [syncingLiked, setSyncingLiked] = useState(false);
   const [syncProgressText, setSyncProgressText] = useState<string>('');
 
-  // API Top Tracks (manual fetch only)
-  const [topTracksByRange, setTopTracksByRange] = useState<Record<TopTrackRange, TrackMaster[]>>({
-    short_term: [],
-    medium_term: [],
-    long_term: [],
+  // YouTube Music Regional Trending Charts (manual fetch only)
+  const [chartsByRegion, setChartsByRegion] = useState<Record<YouTubeChartRegion, TrackMaster[]>>({
+    TW: [],
+    JP: [],
+    KR: [],
+    US: [],
   });
-  const [loadingTopRange, setLoadingTopRange] = useState<TopTrackRange | null>(null);
+  const [loadingChartRegion, setLoadingChartRegion] = useState<YouTubeChartRegion | null>(null);
 
-  // Web Worker Enrichment State
+  // Web Worker Enrichment State (MusicBrainz / Last.fm)
   const workerRef = useRef<Worker | null>(null);
   const [enrichProgress, setEnrichProgress] = useState<EnrichProgress>({
     running: false,
@@ -142,11 +144,11 @@ export default function App() {
   const [exportModalState, setExportModalState] = useState<{
     open: boolean;
     defaultName: string;
-    trackUris: string[];
-  }>({ open: false, defaultName: '', trackUris: [] });
+    videoIds: string[];
+  }>({ open: false, defaultName: '', videoIds: [] });
   const [editingTrack, setEditingTrack] = useState<TrackMaster | null>(null);
   const [karaokeOpen, setKaraokeOpen] = useState<boolean>(() => {
-    const saved = localStorage.getItem('crateflow_karaoke_open');
+    const saved = localStorage.getItem('tubeflow_karaoke_open');
     return saved ? saved === 'true' : true;
   });
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -165,10 +167,10 @@ export default function App() {
     const root = document.documentElement;
     if (isDark) {
       root.classList.add('dark');
-      localStorage.setItem('crateflow_theme', 'dark');
+      localStorage.setItem('tubeflow_theme', 'dark');
     } else {
       root.classList.remove('dark');
-      localStorage.setItem('crateflow_theme', 'light');
+      localStorage.setItem('tubeflow_theme', 'light');
     }
   }, [isDark]);
 
@@ -183,7 +185,6 @@ export default function App() {
     setRules((prev) => {
       const validIds = prev.sourceIds.filter((id) => s.some((src) => src.sourceId === id));
       if (validIds.length > 0) return { ...prev, sourceIds: validIds };
-      // Prefer liked_songs if present, otherwise default to demo_pool or first source
       const liked = s.find((src) => src.sourceId === 'liked_songs');
       const demo = s.find((src) => src.sourceId === 'demo_pool');
       const initialIds = liked
@@ -198,18 +199,18 @@ export default function App() {
     setDbReady(true);
   }, []);
 
-  // Local-First mount: read IndexedDB immediately + check OAuth callback query if present
+  // Local-First mount: read IndexedDB immediately + check Google OAuth callback hash if present
   useEffect(() => {
     let active = true;
     (async () => {
-      const oauthRes = await handleOAuthCallbackIfPresent();
+      const oauthRes = handleOAuthCallbackIfPresent();
       if (!active || oauthRes.isPopupRelay) return;
 
       if (oauthRes.handled) {
         if (oauthRes.tokens) {
           setIsAuthenticated(true);
-          showToast('Spotify PKCE 登入成功，您現在可手動同步曲庫或匯入歌單。', 'success');
-          fetchCurrentUserProfile()
+          showToast('Google OAuth 登入成功，現在可同步按讚音樂、匯入個人歌單與一鍵匯出。', 'success');
+          fetchCurrentYouTubeChannel()
             .then((profile) => active && setUserProfile(profile))
             .catch(() => {});
         } else if (oauthRes.error) {
@@ -224,28 +225,28 @@ export default function App() {
     };
   }, [hydrateFromIndexedDb, showToast]);
 
-  // Listen for OAuth popup postMessage completion
+  // Listen for Google OAuth popup postMessage completion
   useEffect(() => {
-    const handleMessage = async (event: MessageEvent) => {
+    const handleMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       const data = event.data;
-      if (!data || data.type !== PKCE_CALLBACK_MSG_TYPE) return;
+      if (!data || data.type !== OAUTH_CALLBACK_MSG_TYPE) return;
 
       if (data.error) {
-        showToast(`Spotify 授權已取消 (${data.error})`, 'error');
+        showToast(`Google 授權已取消 (${data.error})`, 'error');
         return;
       }
-      if (data.code) {
+      if (data.accessToken) {
         try {
-          await exchangeCodeForTokens(data.code, data.state);
+          acceptGoogleOAuthToken(data.accessToken, Number(data.expiresIn || 3600), data.state);
           setIsAuthenticated(true);
           setSettingsOpen(false);
-          showToast('Spotify PKCE 登入成功！', 'success');
-          fetchCurrentUserProfile()
+          showToast('Google OAuth 登入成功！', 'success');
+          fetchCurrentYouTubeChannel()
             .then((profile) => setUserProfile(profile))
             .catch(() => {});
         } catch (err) {
-          showToast(err instanceof Error ? err.message : 'Token 換發失敗', 'error');
+          showToast(err instanceof Error ? err.message : 'Google 授權驗證失敗', 'error');
         }
       }
     };
@@ -254,7 +255,7 @@ export default function App() {
     return () => window.removeEventListener('message', handleMessage);
   }, [showToast]);
 
-  // Initialize Dedicated Enrichment Web Worker
+  // Initialize Dedicated Enrichment Web Worker (MusicBrainz / Last.fm)
   useEffect(() => {
     const worker = new Worker(new URL('./workers/enrich.worker.js', import.meta.url), {
       type: 'module',
@@ -288,7 +289,7 @@ export default function App() {
       });
 
       if (msg.stage === 'done') {
-        showToast(msg.message || '背景分析完成！', 'success');
+        showToast(msg.message || '背景曲風分析完成！', 'success');
       } else if (msg.stage === 'error') {
         showToast(msg.message || '背景分析發生錯誤', 'error');
       }
@@ -307,13 +308,10 @@ export default function App() {
     () => tracks.filter((t) => (t.enrichStatus ?? 0) < 2).length,
     [tracks]
   );
-  const missingTagOrAudioCount = useMemo(
+  const missingTagCount = useMemo(
     () =>
       tracks.filter(
-        (t) =>
-          (t.rawGenres || []).length === 0 ||
-          !t.audio ||
-          t.normalizedCulture === '未分類'
+        (t) => (t.rawGenres || []).length === 0 || t.normalizedCulture === '未分類'
       ).length,
     [tracks]
   );
@@ -325,6 +323,7 @@ export default function App() {
 
   const activeTrackId = queue.trackIds[queue.currentIndex] ?? null;
   const activeTrack = activeTrackId ? trackMap.get(activeTrackId) ?? null : null;
+  const canReadYouTube = isAuthenticated || hasApiKey;
 
   // Queue Persistence Helper
   const updateQueueState = useCallback(
@@ -338,103 +337,29 @@ export default function App() {
     []
   );
 
-  // Advance Queue Ref for Seamless Auto-Play Callback
+  // Advance Queue Ref for Seamless YouTube IFrame Auto-Play Callback
   const queueRef = useRef(queue);
   queueRef.current = queue;
-  const trackMapRef = useRef(trackMap);
-  trackMapRef.current = trackMap;
-  const playerPlayUrisRef = useRef<(uris: string[]) => Promise<boolean>>(async () => false);
-  // Only push a fresh queue order on track change if the user explicitly edited the queue mid-playback
-  const queueOrderDirtyRef = useRef(false);
-
-  const buildUpcomingUris = useCallback(
-    (trackIds: string[], startIndex: number, map: Map<string, TrackMaster> = trackMapRef.current) => {
-      return trackIds
-        .slice(startIndex, startIndex + 50)
-        .map((id) => map.get(id)?.uri)
-        .filter((uri): uri is string => Boolean(uri));
-    },
-    []
-  );
-
-  const upcomingUris = useMemo(
-    () => buildUpcomingUris(queue.trackIds, queue.currentIndex, trackMap),
-    [buildUpcomingUris, queue.trackIds, queue.currentIndex, trackMap]
-  );
+  const playerPlayVideoRef = useRef<(videoId: string) => void>(() => {});
 
   const handleTrackEndedAutoAdvance = useCallback(() => {
     const curQ = queueRef.current;
     const nextIdx = curQ.currentIndex + 1;
     if (nextIdx >= curQ.trackIds.length) return;
 
+    const nextVideoId = curQ.trackIds[nextIdx];
     updateQueueState((prev) => ({ ...prev, currentIndex: nextIdx }));
-    const nextUris = buildUpcomingUris(curQ.trackIds, nextIdx);
-    if (nextUris.length > 0) {
-      playerPlayUrisRef.current(nextUris).catch(() => {});
+    if (nextVideoId) {
+      playerPlayVideoRef.current(nextVideoId);
     }
-  }, [updateQueueState, buildUpcomingUris]);
+  }, [updateQueueState]);
 
-  const handleSpotifyTrackChanged = useCallback(
-    (rawTrackId: string, linkedFromId?: string | null) => {
-      const curQ = queueRef.current;
-      const curId = curQ.trackIds[curQ.currentIndex];
-      if (rawTrackId === curId || (linkedFromId && linkedFromId === curId)) return;
-
-      const findInQueue = (startFrom: number): number => {
-        for (let i = startFrom; i < curQ.trackIds.length; i++) {
-          const id = curQ.trackIds[i];
-          if (id === rawTrackId || (linkedFromId && id === linkedFromId)) return i;
-        }
-        return -1;
-      };
-
-      const nextIdx = curQ.currentIndex + 1;
-      const expectedNextId = curQ.trackIds[nextIdx];
-
-      // Case A: User explicitly reordered / inserted Play Next / shuffled mid-playback -> enforce new next track
-      if (
-        queueOrderDirtyRef.current &&
-        expectedNextId &&
-        rawTrackId !== expectedNextId &&
-        linkedFromId !== expectedNextId
-      ) {
-        queueOrderDirtyRef.current = false;
-        updateQueueState((prev) => ({ ...prev, currentIndex: nextIdx }));
-        const freshUris = buildUpcomingUris(curQ.trackIds, nextIdx);
-        if (freshUris.length > 0) {
-          playerPlayUrisRef.current(freshUris).catch(() => {});
-        }
-        return;
-      }
-
-      // Case B: Spotify natively moved ahead (even by multiple tracks while app was in background)
-      // -> silently sync currentIndex to match what Spotify is actually playing without cutting playback!
-      const aheadIdx = findInQueue(nextIdx);
-      if (aheadIdx !== -1) {
-        queueOrderDirtyRef.current = false;
-        updateQueueState((prev) => ({ ...prev, currentIndex: aheadIdx }));
-        return;
-      }
-
-      const anywhereIdx = findInQueue(0);
-      if (anywhereIdx !== -1) {
-        queueOrderDirtyRef.current = false;
-        updateQueueState((prev) => ({ ...prev, currentIndex: anywhereIdx }));
-      }
-      // If unrecognized (e.g. relinked ID or user manually switched song in Spotify App), do NOT interrupt playback!
-    },
-    [updateQueueState, buildUpcomingUris]
-  );
-
-  const player = useSpotifyPlayer({
-    isAuthenticated,
-    upcomingUris,
+  const player = useYouTubePlayer({
     activeTrackId,
     onTrackEnded: handleTrackEndedAutoAdvance,
-    onSpotifyTrackChanged: handleSpotifyTrackChanged,
   });
 
-  playerPlayUrisRef.current = player.playUris;
+  playerPlayVideoRef.current = player.playVideo;
 
   // --- Queue Interaction Handlers ---
 
@@ -458,19 +383,13 @@ export default function App() {
       }
 
       updateQueueState((q) => ({ ...q, trackIds: nextIds, currentIndex: nextIdx }));
-
-      if (player.mode !== 'embed') {
-        queueOrderDirtyRef.current = false;
-        const uris = buildUpcomingUris(nextIds, nextIdx, trackMap);
-        player.playUris(uris.length > 0 ? uris : [target.uri]).catch(() => {});
-      }
+      player.playVideo(trackId);
     },
-    [trackMap, updateQueueState, player, buildUpcomingUris]
+    [trackMap, updateQueueState, player]
   );
 
   const handlePlayNextInsert = useCallback(
     (trackId: string) => {
-      queueOrderDirtyRef.current = true;
       updateQueueState((prev) => {
         const nextIds = [...prev.trackIds];
         const insertAt = nextIds.length === 0 ? 0 : Math.min(prev.currentIndex + 1, nextIds.length);
@@ -492,11 +411,8 @@ export default function App() {
         }
         return { ...prev, trackIds: [...prev.trackIds, ...trackIds] };
       });
-      if (autoPlay && player.mode !== 'embed') {
-        const uris = buildUpcomingUris(trackIds, 0, trackMap);
-        if (uris.length > 0) {
-          player.playUris(uris).catch(() => {});
-        }
+      if (autoPlay && trackIds[0]) {
+        player.playVideo(trackIds[0]);
       }
       showToast(
         autoPlay
@@ -505,7 +421,7 @@ export default function App() {
         'success'
       );
     },
-    [updateQueueState, showToast, player, buildUpcomingUris, trackMap]
+    [updateQueueState, showToast, player]
   );
 
   const handleRegisterDiscoveredTracks = useCallback(async (newTracks: TrackMaster[]) => {
@@ -527,14 +443,9 @@ export default function App() {
       const targetId = queue.trackIds[index];
       if (!targetId) return;
       updateQueueState((prev) => ({ ...prev, currentIndex: index }));
-      if (player.mode !== 'embed') {
-        const uris = buildUpcomingUris(queue.trackIds, index, trackMap);
-        if (uris.length > 0) {
-          player.playUris(uris).catch(() => {});
-        }
-      }
+      player.playVideo(targetId);
     },
-    [queue.trackIds, updateQueueState, trackMap, player, buildUpcomingUris]
+    [queue.trackIds, updateQueueState, player]
   );
 
   const handlePrevTrack = useCallback(() => {
@@ -549,7 +460,6 @@ export default function App() {
 
   const handleReorderQueue = useCallback(
     (fromIndex: number, toIndex: number) => {
-      queueOrderDirtyRef.current = true;
       updateQueueState((prev) => {
         const nextIds = [...prev.trackIds];
         const [moved] = nextIds.splice(fromIndex, 1);
@@ -572,7 +482,9 @@ export default function App() {
   const handleMoveQueueItemToNext = useCallback(
     (index: number) => {
       const targetIdx =
-        index < queue.currentIndex ? queue.currentIndex : Math.min(queue.currentIndex + 1, queue.trackIds.length - 1);
+        index < queue.currentIndex
+          ? queue.currentIndex
+          : Math.min(queue.currentIndex + 1, queue.trackIds.length - 1);
       handleReorderQueue(index, targetIdx);
       showToast('已移至下一首播放順序', 'info');
     },
@@ -581,28 +493,31 @@ export default function App() {
 
   const handleRemoveQueueItem = useCallback(
     (index: number) => {
-      const willBeEmpty = queueRef.current.trackIds.length <= 1;
-      updateQueueState((prev) => {
-        const nextIds = prev.trackIds.filter((_, i) => i !== index);
-        let nextCurrent = prev.currentIndex;
-        if (nextIds.length === 0) {
-          nextCurrent = 0;
-        } else if (index < prev.currentIndex) {
-          nextCurrent = prev.currentIndex - 1;
-        } else if (nextCurrent >= nextIds.length) {
-          nextCurrent = nextIds.length - 1;
-        }
-        return { ...prev, trackIds: nextIds, currentIndex: nextCurrent };
-      });
+      const curQ = queueRef.current;
+      const willBeEmpty = curQ.trackIds.length <= 1;
+      const removingCurrent = index === curQ.currentIndex;
+      const nextIds = curQ.trackIds.filter((_, i) => i !== index);
+      let nextCurrent = curQ.currentIndex;
+      if (nextIds.length === 0) {
+        nextCurrent = 0;
+      } else if (index < curQ.currentIndex) {
+        nextCurrent = curQ.currentIndex - 1;
+      } else if (nextCurrent >= nextIds.length) {
+        nextCurrent = nextIds.length - 1;
+      }
+
+      updateQueueState((prev) => ({ ...prev, trackIds: nextIds, currentIndex: nextCurrent }));
+
       if (willBeEmpty) {
-        player.stopPlayback().catch(() => {});
+        player.stopPlayback();
+      } else if (removingCurrent && player.isPlaying && nextIds[nextCurrent]) {
+        player.playVideo(nextIds[nextCurrent]);
       }
     },
     [updateQueueState, player]
   );
 
   const handleShuffleQueue = useCallback(() => {
-    queueOrderDirtyRef.current = true;
     updateQueueState((prev) => {
       if (prev.trackIds.length < 2) return prev;
       const currentId = prev.trackIds[prev.currentIndex];
@@ -619,35 +534,33 @@ export default function App() {
 
   const handleClearQueue = useCallback(() => {
     updateQueueState((prev) => ({ ...prev, trackIds: [], currentIndex: 0 }));
-    player.stopPlayback().catch(() => {});
+    player.stopPlayback();
     showToast('已清空播放佇列並停止播放', 'info');
   }, [updateQueueState, player, showToast]);
 
-  const handleOpenExportSpotifyPlaylist = useCallback(
+  const handleOpenExportYouTubePlaylist = useCallback(
     (trackIds: string[], sourceLabel: string) => {
-      const uris = trackIds
-        .map((id) => trackMap.get(id)?.uri)
-        .filter((u): u is string => Boolean(u));
-      if (uris.length === 0) {
+      const validIds = trackIds.filter((id) => trackMap.has(id));
+      if (validIds.length === 0) {
         showToast('沒有可匯出的曲目', 'info');
         return;
       }
       const dateStr = new Date().toISOString().slice(0, 10);
       setExportModalState({
         open: true,
-        defaultName: `CrateFlow - ${sourceLabel} (${dateStr})`,
-        trackUris: uris,
+        defaultName: `TubeFlow - ${sourceLabel} (${dateStr})`,
+        videoIds: validIds,
       });
     },
     [trackMap, showToast]
   );
 
-  // --- Spotify Sync, Playlist Import & Top Tracks ---
+  // --- YouTube Data API v3 Sync, Playlist Import & Regional Trending Charts ---
 
-  const handleSyncLikedSongs = async () => {
+  const handleSyncLikedVideos = async () => {
     if (!isAuthenticated) {
       setSettingsOpen(true);
-      showToast('請先完成 Spotify PKCE 登入後再同步已按讚歌曲', 'info');
+      showToast('請先完成 Google OAuth 登入後再同步個人按讚音樂', 'info');
       return;
     }
 
@@ -655,7 +568,7 @@ export default function App() {
     setSyncProgressText('連線中...');
     try {
       const existingLiked = sources.find((s) => s.sourceId === 'liked_songs');
-      const res = await syncLikedSongsIncremental(existingLiked, trackMap, {
+      const res = await syncLikedVideosIncremental(existingLiked, trackMap, {
         onProgress: ({ fetched, total, newlyAdded }) => {
           setSyncProgressText(`同步 ${fetched}/${total} (+${newlyAdded})`);
         },
@@ -670,7 +583,6 @@ export default function App() {
       setTracks(allTracks);
       setSources(allSources);
 
-      // Ensure liked_songs is selected in active source pool
       setRules((prev) => ({
         ...prev,
         sourceIds: prev.sourceIds.includes('liked_songs')
@@ -678,14 +590,21 @@ export default function App() {
           : ['liked_songs', ...prev.sourceIds.filter((id) => id !== 'demo_pool')],
       }));
 
+      const skipNote =
+        res.skippedNonMusic > 0 ? `（已略過 ${res.skippedNonMusic} 部非音樂影片）` : '';
       showToast(
         res.stoppedEarly
-          ? `增量同步完成：新增 ${res.newlyAddedCount} 首按讚歌曲（其餘已快取）`
-          : `完整同步完成：共 ${res.source.trackIds.length} 首按讚歌曲`,
+          ? `增量同步完成：新增 ${res.newlyAddedCount} 首按讚音樂${skipNote}`
+          : `同步完成：共 ${res.source.trackIds.length} 首按讚音樂${skipNote}`,
         'success'
       );
     } catch (err) {
-      showToast(err instanceof Error ? err.message : '同步已按讚歌曲失敗', 'error');
+      const msg = err instanceof Error ? err.message : '同步按讚音樂失敗';
+      if (/過期|重新登入/.test(msg)) {
+        setIsAuthenticated(false);
+        setUserProfile(null);
+      }
+      showToast(msg, 'error');
     } finally {
       setSyncingLiked(false);
       setSyncProgressText('');
@@ -696,7 +615,7 @@ export default function App() {
     urlOrId: string,
     onProgress: (info: { fetched: number; total: number }) => void
   ) => {
-    const res = await importSpotifyPlaylist(urlOrId, trackMap, onProgress);
+    const res = await importYouTubePlaylist(urlOrId, trackMap, onProgress);
     if (res.upsertedTracks.length > 0) {
       await upsertTracks(res.upsertedTracks);
     }
@@ -712,59 +631,51 @@ export default function App() {
         : [...prev.sourceIds, res.source.sourceId],
     }));
 
-    showToast(`已匯入「${res.source.name}」（共 ${res.source.trackIds.length} 首）`, 'success');
+    showToast(
+      `已匯入「${res.source.name}」（共 ${res.source.trackIds.length} 首，標題已自動清洗）`,
+      'success'
+    );
   };
 
-  const handleFetchTopTracks = async (range: TopTrackRange) => {
-    setLoadingTopRange(range);
+  const handleFetchChartRegion = async (region: YouTubeChartRegion) => {
+    setLoadingChartRegion(region);
     try {
-      const items = await fetchUserTopTracks(range, trackMap);
-      // Upsert into tracks_master so they can be played & enriched seamlessly
+      const items = await fetchYouTubeMusicCharts(region, trackMap);
       await upsertTracks(items);
       const refreshedTracks = await getAllTracks();
       setTracks(refreshedTracks);
-      setTopTracksByRange((prev) => ({ ...prev, [range]: items }));
-      showToast(`已更新個人循環榜（共 ${items.length} 首）`, 'success');
+      setChartsByRegion((prev) => ({ ...prev, [region]: items }));
+      showToast(`已更新 YouTube 音樂熱門榜（共 ${items.length} 首）`, 'success');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : '拉取個人循環榜失敗', 'error');
+      showToast(err instanceof Error ? err.message : '拉取 YouTube 音樂熱門榜失敗', 'error');
     } finally {
-      setLoadingTopRange(null);
+      setLoadingChartRegion(null);
     }
   };
 
-  // --- Background Enrichment Worker Controls ---
+  // --- Background Enrichment Worker Controls (MusicBrainz / Last.fm) ---
 
-  const startEnrichWorker = async (totalToProcess: number) => {
+  const startEnrichWorker = (totalToProcess: number) => {
     const worker = workerRef.current;
     if (!worker) return;
-
-    let token = '';
-    if (isAuthenticated) {
-      try {
-        token = await getValidAccessToken();
-      } catch {
-        // ReccoBeats / MusicBrainz / Last.fm can still run even if Spotify token is unavailable
-      }
-    }
 
     setEnrichProgress({
       running: true,
       paused: false,
-      stage: 'spotify_artists',
+      stage: getTagEnrichProvider() === 'lastfm' ? 'lastfm' : 'musicbrainz',
       processed: 0,
       total: totalToProcess,
-      message: '啟動背景分析管線...',
+      message: '啟動 MusicBrainz 背景曲風分析...',
     });
 
     worker.postMessage({
       type: 'START',
-      accessToken: token,
       lastFmApiKey: getLastFmApiKey(),
       tagProvider: getTagEnrichProvider(),
     });
   };
 
-  const handleToggleEnrichWorker = async () => {
+  const handleToggleEnrichWorker = () => {
     const worker = workerRef.current;
     if (!worker) return;
 
@@ -780,21 +691,15 @@ export default function App() {
       return;
     }
 
-    await startEnrichWorker(pendingEnrichCount);
+    startEnrichWorker(pendingEnrichCount);
   };
 
   const handleReEnrichIncomplete = async () => {
     if (enrichProgress.running) return;
     const toReset: TrackMaster[] = tracks
-      .filter(
-        (t) =>
-          (t.rawGenres || []).length === 0 ||
-          !t.audio ||
-          t.normalizedCulture === '未分類'
-      )
+      .filter((t) => (t.rawGenres || []).length === 0 || t.normalizedCulture === '未分類')
       .map((t) => ({
         ...t,
-        // Immediately re-evaluate with strict non-guessing classifier so old forced guesses become 未分類
         normalizedCulture: classifyCulture(
           t.rawGenres || [],
           t.artists || [],
@@ -802,20 +707,19 @@ export default function App() {
           t.albumName || '',
           t.audio
         ),
-        // Keep existing audio features when only genres are missing (status 1 skips ReccoBeats)
-        enrichStatus: t.audio ? 1 : 0,
+        enrichStatus: 1,
       }));
 
     if (toReset.length === 0) {
-      showToast('所有曲目皆已有曲風標籤與音訊特徵，無需補跑', 'info');
+      showToast('所有曲目皆已有曲風標籤與文化圈分類，無需補跑', 'info');
       return;
     }
 
     await upsertTracks(toReset);
     const resetMap = new Map(toReset.map((t) => [t.id, t]));
     setTracks((prev) => prev.map((t) => resetMap.get(t.id) ?? t));
-    showToast(`已將 ${toReset.length} 首缺標籤/音訊曲目重新排入分析（保留自訂標籤）`, 'info');
-    await startEnrichWorker(toReset.length);
+    showToast(`已將 ${toReset.length} 首缺標籤曲目排入 MusicBrainz 背景分析（保留自訂標籤）`, 'info');
+    startEnrichWorker(toReset.length);
   };
 
   // --- Source Pool, Views & Track Manual Edit ---
@@ -838,7 +742,7 @@ export default function App() {
 
   const handleRemoveSource = async (sourceId: string, name: string) => {
     if (sourceId === 'demo_pool' || sourceId === 'demo_workout_mix') {
-      localStorage.setItem('crateflow_demo_dismissed', '1');
+      localStorage.setItem('tubeflow_demo_dismissed', '1');
     }
     await deleteSource(sourceId);
     const updatedSources = await getAllSources();
@@ -886,14 +790,14 @@ export default function App() {
   const handleSaveEditedTrack = async (updated: TrackMaster) => {
     await upsertTrack(updated);
     setTracks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
-    showToast(`已更新「${updated.name}」標籤並寫入 IndexedDB`, 'success');
+    showToast(`已更新「${updated.name}」並寫入 IndexedDB`, 'success');
   };
 
   const handleChangeThresholds = (cat: number, art: number) => {
     setCategoryThreshold(cat);
     setArtistThreshold(art);
-    localStorage.setItem('crateflow_cat_threshold', String(cat));
-    localStorage.setItem('crateflow_art_threshold', String(art));
+    localStorage.setItem('tubeflow_cat_threshold', String(cat));
+    localStorage.setItem('tubeflow_art_threshold', String(art));
   };
 
   // --- Full JSON Export / Import ---
@@ -906,7 +810,7 @@ export default function App() {
       const a = document.createElement('a');
       const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
       a.href = url;
-      a.download = `crateflow-backup-${stamp}.json`;
+      a.download = `tubeflow-backup-${stamp}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -943,10 +847,10 @@ export default function App() {
   };
 
   const handleLogout = () => {
-    clearSpotifyAuth();
+    clearYouTubeAuth();
     setIsAuthenticated(false);
     setUserProfile(null);
-    showToast('已登出 Spotify，本地曲庫資料仍完整保留於瀏覽器', 'info');
+    showToast('已登出 Google，本地曲庫資料仍完整保留於瀏覽器', 'info');
   };
 
   const hasLikedSource = sources.some((s) => s.sourceId === 'liked_songs');
@@ -963,7 +867,7 @@ export default function App() {
           {/* Zone 1: Brand Wordmark */}
           <div className="flex items-center gap-6 shrink-0">
             <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0">
-              CrateFlow
+              TubeFlow
             </span>
 
             {/* Zone 2: Primary Workspace Tabs */}
@@ -1005,14 +909,14 @@ export default function App() {
             </nav>
           </div>
 
-          {/* Zone 3: Karaoke Lyrics Toggle + Theme Toggle + Spotify Auth Action */}
+          {/* Zone 3: Karaoke Lyrics Toggle + Theme Toggle + YouTube / Google Auth Action */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() =>
                 setKaraokeOpen((prev) => {
                   const next = !prev;
-                  localStorage.setItem('crateflow_karaoke_open', String(next));
+                  localStorage.setItem('tubeflow_karaoke_open', String(next));
                   return next;
                 })
               }
@@ -1041,15 +945,17 @@ export default function App() {
               type="button"
               onClick={() => setSettingsOpen(true)}
               className={`h-9 px-3.5 inline-flex items-center gap-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                isAuthenticated
+                isAuthenticated || hasApiKey
                   ? 'border border-emerald-600/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/15'
                   : 'bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 dark:hover:bg-emerald-500'
               }`}
             >
               <Settings className="w-3.5 h-3.5" />
               {isAuthenticated
-                ? userProfile?.display_name || '已連線 Spotify'
-                : '登入 Spotify'}
+                ? userProfile?.title || '已連線 Google'
+                : hasApiKey
+                  ? 'YouTube API 就緒'
+                  : 'YouTube 設定'}
             </button>
           </div>
         </div>
@@ -1062,7 +968,7 @@ export default function App() {
             <button
               type="button"
               disabled={syncingLiked}
-              onClick={handleSyncLikedSongs}
+              onClick={handleSyncLikedVideos}
               className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-800 dark:text-slate-200 hover:border-emerald-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
             >
               {syncingLiked ? (
@@ -1070,7 +976,7 @@ export default function App() {
               ) : (
                 <Heart className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               )}
-              {syncingLiked ? syncProgressText || '同步中...' : '同步按讚歌曲'}
+              {syncingLiked ? syncProgressText || '同步中...' : '同步按讚音樂'}
             </button>
 
             <button
@@ -1079,7 +985,7 @@ export default function App() {
               className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-800 dark:text-slate-200 hover:border-emerald-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              匯入公開歌單 URL
+              匯入 YouTube 歌單
             </button>
 
             {/* Background Web Worker Enrich Progress + Start/Pause */}
@@ -1097,7 +1003,7 @@ export default function App() {
                 ) : (
                   <>
                     <Play className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    {enrichProgress.paused ? '繼續斷點分析' : '背景分析'}
+                    {enrichProgress.paused ? '繼續斷點分析' : '背景曲風分析'}
                   </>
                 )}
               </button>
@@ -1120,15 +1026,15 @@ export default function App() {
               )}
             </div>
 
-            {!enrichProgress.running && missingTagOrAudioCount > 0 && (
+            {!enrichProgress.running && missingTagCount > 0 && (
               <button
                 type="button"
                 onClick={handleReEnrichIncomplete}
-                title="將缺少曲風標籤或音訊特徵的舊曲目重新排入背景分析（保留既有 BPM、歌單與自訂標籤）"
+                title="將缺少曲風標籤或未分類的曲目重新排入 MusicBrainz 背景分析（保留歌單與自訂標籤）"
                 className="h-8 px-2.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-700 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                補跑缺標籤 ({missingTagOrAudioCount})
+                補跑缺標籤 ({missingTagCount})
               </button>
             )}
           </div>
@@ -1292,25 +1198,25 @@ export default function App() {
               onPlayNow={triggerPlayTrack}
               onPlayNext={handlePlayNextInsert}
               onAddToQueue={handleAddToQueue}
-              onExportToSpotify={(ids) => {
+              onExportToYouTube={(ids) => {
                 const labelParts = [
                   ...rules.cultures,
                   ...rules.moods,
                   ...(rules.tags ?? []).slice(0, 2),
                 ];
                 const label = labelParts.length > 0 ? labelParts.slice(0, 3).join(' · ') : '篩選歌單';
-                handleOpenExportSpotifyPlaylist(ids, label);
+                handleOpenExportYouTubePlaylist(ids, label);
               }}
               onEditTrack={setEditingTrack}
             />
           ) : activeTab === 'charts' ? (
             <ChartsInsightsTab
               poolEntries={filterResult.poolEntries}
-              isAuthenticated={isAuthenticated}
-              topTracksByRange={topTracksByRange}
-              loadingTopRange={loadingTopRange}
-              onFetchTopTracks={handleFetchTopTracks}
-              onOpenSpotifySettings={() => setSettingsOpen(true)}
+              canFetchYouTube={canReadYouTube}
+              chartsByRegion={chartsByRegion}
+              loadingChartRegion={loadingChartRegion}
+              onFetchChartRegion={handleFetchChartRegion}
+              onOpenYouTubeSettings={() => setSettingsOpen(true)}
               onPlayNow={triggerPlayTrack}
               onAddToQueue={handleAddToQueue}
             />
@@ -1319,38 +1225,34 @@ export default function App() {
               poolEntries={filterResult.poolEntries}
               trackMap={trackMap}
               activeTrack={activeTrack}
-              isDark={isDark}
-              isAuthenticated={isAuthenticated}
+              canSearchYouTube={canReadYouTube}
               onPlayNext={handlePlayNextInsert}
               onAddToQueue={handleAddToQueue}
-              onExportToSpotify={handleOpenExportSpotifyPlaylist}
+              onExportToYouTube={handleOpenExportYouTubePlaylist}
               onRegisterDiscoveredTracks={handleRegisterDiscoveredTracks}
             />
           )}
         </div>
 
-        {/* Right Fixed Column: Queue & Dual-Mode Player */}
+        {/* Right Fixed Column: Queue & YouTube IFrame Player */}
         <div className="w-full lg:w-[376px] xl:w-[404px] shrink-0 lg:sticky lg:top-[4.5rem] lg:h-[calc(100vh-5.5rem)]">
           <QueuePlayerPanel
             queue={queue}
             trackMap={trackMap}
-            isDark={isDark}
-            isAuthenticated={isAuthenticated}
-            playerMode={player.mode}
-            sdkReady={player.sdkReady}
-            sdkDeviceId={player.sdkDeviceId}
+            playerContainerRef={player.playerContainerRef}
+            playerReady={player.playerReady}
             isPlaying={player.isPlaying}
             positionMs={player.positionMs}
             durationMs={player.durationMs}
+            volume={player.volume}
+            isMuted={player.isMuted}
             playerError={player.playerError}
-            devices={player.devices}
-            targetDeviceId={player.targetDeviceId}
-            forceEmbedFallback={player.forceEmbedFallback}
-            onToggleEmbedFallback={() => player.setForceEmbedFallback((v) => !v)}
-            onSelectDevice={player.setSelectedDeviceId}
-            onRefreshDevices={player.refreshDevices}
+            displayMode={player.displayMode}
+            onToggleDisplayMode={player.toggleDisplayMode}
             onTogglePlay={player.togglePlay}
             onSeek={player.seekTo}
+            onSetVolume={player.setVolume}
+            onToggleMute={player.toggleMute}
             onJumpToIndex={handleJumpToQueueIndex}
             onPrev={handlePrevTrack}
             onNext={handleNextTrack}
@@ -1360,32 +1262,37 @@ export default function App() {
             onShuffle={handleShuffleQueue}
             onClear={handleClearQueue}
             onExportPlaylist={() =>
-              handleOpenExportSpotifyPlaylist(queue.trackIds, '自訂佇列')
+              handleOpenExportYouTubePlaylist(queue.trackIds, '自訂佇列')
             }
           />
         </div>
       </main>
 
       {/* Modals */}
-      <SpotifySettingsModal
+      <YouTubeSettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         isAuthenticated={isAuthenticated}
         userProfile={userProfile}
-        onStartLogin={async (cid, preferRedirect) => {
-          const { mode } = await startSpotifyPkceLogin(cid, preferRedirect);
+        onStartLogin={(cid, preferRedirect) => {
+          const { mode } = startGoogleOAuthLogin(cid, preferRedirect);
+          setHasApiKey(Boolean(getYouTubeApiKey()));
           if (mode === 'popup') {
-            showToast('已開啟 Spotify 授權視窗，請完成授權。', 'info');
+            showToast('已開啟 Google 授權視窗，請完成 YouTube 權限授權。', 'info');
           }
         }}
         onLogout={handleLogout}
-        onSavedKeys={() => showToast('已儲存 Spotify 與曲風標籤來源設定', 'success')}
+        onSavedKeys={() => {
+          setHasApiKey(Boolean(getYouTubeApiKey()));
+          showToast('已儲存 YouTube API 與曲風標籤來源設定', 'success');
+        }}
       />
 
       <ImportPlaylistModal
         open={importModalOpen}
         onClose={() => setImportModalOpen(false)}
         isAuthenticated={isAuthenticated}
+        hasApiKey={hasApiKey}
         onOpenSettings={() => setSettingsOpen(true)}
         onImport={handleImportPlaylist}
       />
@@ -1396,9 +1303,9 @@ export default function App() {
         isAuthenticated={isAuthenticated}
         onOpenSettings={() => setSettingsOpen(true)}
         defaultName={exportModalState.defaultName}
-        trackUris={exportModalState.trackUris}
+        videoIds={exportModalState.videoIds}
         onExported={({ name, count }) =>
-          showToast(`已建立 Spotify 歌單「${name}」（共 ${count} 首）`, 'success')
+          showToast(`已建立 YouTube 歌單「${name}」（共 ${count} 首）`, 'success')
         }
       />
 
@@ -1409,18 +1316,17 @@ export default function App() {
         onSave={handleSaveEditedTrack}
       />
 
-      {/* Floating Bottom Karaoke Lyrics Bar */}
+      {/* Floating Bottom Karaoke Lyrics Bar (Always synced in real time via YouTube IFrame API) */}
       <KaraokeLyricsBar
         open={karaokeOpen}
         onClose={() => {
           setKaraokeOpen(false);
-          localStorage.setItem('crateflow_karaoke_open', 'false');
+          localStorage.setItem('tubeflow_karaoke_open', 'false');
         }}
         track={activeTrack}
         positionMs={player.positionMs}
         durationMs={player.durationMs}
         isPlaying={player.isPlaying}
-        playerMode={player.mode}
         onSeek={player.seekTo}
       />
 

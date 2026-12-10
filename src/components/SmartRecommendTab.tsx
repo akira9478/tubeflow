@@ -28,14 +28,14 @@ import {
   type AiUsageMeta,
   type DailyAiUsage,
 } from '../services/geminiApi';
-import { searchSpotifyTrack } from '../services/spotifyApi';
+import { searchYouTubeTrack } from '../services/youtubeApi';
 import {
   getAiApiKey,
   getAiProvider,
   setAiApiKey,
   setAiProvider,
   type AiProvider,
-} from '../services/spotifyAuth';
+} from '../services/youtubeAuth';
 import {
   CULTURE_CATEGORIES,
   MOOD_CATEGORIES,
@@ -50,11 +50,10 @@ interface SmartRecommendTabProps {
   poolEntries: PoolTrackEntry[];
   trackMap: Map<string, TrackMaster>;
   activeTrack: TrackMaster | null;
-  isDark: boolean;
-  isAuthenticated: boolean;
+  canSearchYouTube: boolean;
   onPlayNext: (trackId: string) => void;
   onAddToQueue: (trackIds: string[], replace?: boolean, autoPlay?: boolean) => void;
-  onExportToSpotify: (trackIds: string[], label: string) => void;
+  onExportToYouTube: (trackIds: string[], label: string) => void;
   onRegisterDiscoveredTracks: (tracks: TrackMaster[]) => Promise<void>;
 }
 
@@ -138,11 +137,10 @@ export function SmartRecommendTab({
   poolEntries,
   trackMap,
   activeTrack,
-  isDark,
-  isAuthenticated,
+  canSearchYouTube,
   onPlayNext,
   onAddToQueue,
-  onExportToSpotify,
+  onExportToYouTube,
   onRegisterDiscoveredTracks,
 }: SmartRecommendTabProps) {
   const [section, setSection] = useState<'local' | 'ai'>('local');
@@ -293,16 +291,20 @@ export function SmartRecommendTab({
       }
     }
 
-    // 2. Progressive Workout Ramp (Warmup -> Sprint sorted by BPM)
+    // 2. Progressive Workout Ramp (Warmup -> Sprint; works with audio features or moodCategory)
     const workoutRamp = poolTracks
-      .filter((t) => t.audio && t.audio.energy >= 0.55 && t.audio.tempo >= 95)
-      .sort((a, b) => (a.audio?.tempo ?? 0) - (b.audio?.tempo ?? 0))
+      .filter(
+        (t) =>
+          t.moodCategory === '高燃 / 運動' ||
+          (t.audio && t.audio.energy >= 0.55 && t.audio.tempo >= 95)
+      )
+      .sort((a, b) => (a.audio?.tempo ?? 120) - (b.audio?.tempo ?? 120))
       .slice(0, 18);
     if (workoutRamp.length > 0) {
       mixes.push({
         id: 'local_workout_ramp',
-        title: '漸進加速運動組（暖身 → 高燃）',
-        subtitle: '挑選高能量曲目並依 BPM 由低至高漸進排序，適合跑步與訓練暖身銜接衝刺',
+        title: '高燃運動加速組（暖身 → 衝刺）',
+        subtitle: '挑選高燃／運動情境與高能量曲目，適合跑步、健身與提神連播',
         tracks: workoutRamp,
       });
     }
@@ -340,14 +342,21 @@ export function SmartRecommendTab({
 
     // 5. Deep Focus / Groove Fallback
     const grooveTracks = poolTracks
-      .filter((t) => t.audio && t.audio.danceability >= 0.62)
-      .sort((a, b) => (b.audio?.danceability ?? 0) - (a.audio?.danceability ?? 0))
+      .filter(
+        (t) =>
+          t.moodCategory === '輕快 / 律動' || (t.audio && t.audio.danceability >= 0.62)
+      )
+      .sort(
+        (a, b) =>
+          (b.audio?.danceability ?? 0.5) - (a.audio?.danceability ?? 0.5) ||
+          b.popularity - a.popularity
+      )
       .slice(0, 18);
     if (grooveTracks.length > 0) {
       mixes.push({
         id: 'local_groove_drive',
-        title: '高律動兜風組',
-        subtitle: '精選高 Danceability 律動感曲目，適合通勤、開車與提神連播',
+        title: '輕快律動兜風組',
+        subtitle: '精選輕快律動與高人氣曲目，適合通勤、開車與提神連播',
         tracks: grooveTracks,
       });
     }
@@ -462,11 +471,11 @@ export function SmartRecommendTab({
         const resolvedItems: ResolvedAiTrack[] = [];
         const newlyFoundTracks: TrackMaster[] = [];
 
-        if (isAuthenticated && res.candidates.length > 0) {
-          setAiStatusText('正在透過 Spotify 搜尋配對候選曲目...');
+        if (canSearchYouTube && res.candidates.length > 0) {
+          setAiStatusText('正在透過 YouTube 搜尋配對候選曲目...');
           for (let i = 0; i < res.candidates.length; i++) {
             const c = res.candidates[i];
-            const found = await searchSpotifyTrack(c.name, c.artist, trackMap);
+            const found = await searchYouTubeTrack(c.name, c.artist, trackMap);
             if (found) {
               newlyFoundTracks.push(found);
             }
@@ -525,11 +534,11 @@ export function SmartRecommendTab({
         const resolvedItems: ResolvedAiTrack[] = [];
         const newlyFoundTracks: TrackMaster[] = [];
 
-        if (isAuthenticated) {
-          setAiStatusText(`正在透過 Spotify 搜尋配對 ${res.picks.length} 首推薦新歌...`);
+        if (canSearchYouTube) {
+          setAiStatusText(`正在透過 YouTube 搜尋配對 ${res.picks.length} 首推薦新歌...`);
           for (let i = 0; i < res.picks.length; i++) {
             const p = res.picks[i];
-            const found = await searchSpotifyTrack(p.name, p.artist, trackMap);
+            const found = await searchYouTubeTrack(p.name, p.artist, trackMap);
             if (found) {
               newlyFoundTracks.push(found);
             }
@@ -617,7 +626,7 @@ export function SmartRecommendTab({
         </span>
       </div>
 
-      {/* Non-Disruptive Inline Spotify Preview Bar (does not touch active playback queue) */}
+      {/* Non-Disruptive Inline YouTube Preview Bar (does not touch active playback queue) */}
       {previewTrack && (
         <div className="rounded-lg border border-emerald-500/40 bg-white dark:bg-[#13171D] p-3 space-y-2 shadow-sm">
           <div className="flex items-center justify-between gap-2 text-xs">
@@ -635,14 +644,14 @@ export function SmartRecommendTab({
             </button>
           </div>
           <iframe
-            key={`${previewTrack.id}-${isDark ? 'dark' : 'light'}`}
-            title={`Spotify Preview - ${previewTrack.name}`}
-            src={`https://open.spotify.com/embed/track/${previewTrack.id}?utm_source=generator&theme=${isDark ? '0' : '1'}`}
+            key={previewTrack.id}
+            title={`YouTube Preview - ${previewTrack.name}`}
+            src={`https://www.youtube.com/embed/${previewTrack.id}?autoplay=1&rel=0`}
             width="100%"
-            height="80"
-            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-            loading="lazy"
-            className="rounded-md border-0 bg-transparent"
+            height="180"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            allowFullScreen
+            className="rounded-md border-0 bg-black"
           />
         </div>
       )}
@@ -733,7 +742,7 @@ export function SmartRecommendTab({
                   <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                     <button
                       type="button"
-                      onClick={() => onExportToSpotify(ids, mix.title)}
+                      onClick={() => onExportToYouTube(ids, mix.title)}
                       className="h-8 px-2.5 inline-flex items-center gap-1 text-xs font-medium rounded-md border border-emerald-600/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 whitespace-nowrap cursor-pointer"
                     >
                       <ListMusic className="w-3.5 h-3.5" />
@@ -1008,7 +1017,7 @@ export function SmartRecommendTab({
               {availableLocalTags.length > 0 && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                    <span>曲風與自訂標籤（Spotify · MusicBrainz · #自訂）</span>
+                    <span>曲風與自訂標籤（MusicBrainz · #自訂）</span>
                     {availableLocalTags.length > 14 && (
                       <button
                         type="button"
@@ -1099,8 +1108,8 @@ export function SmartRecommendTab({
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 {aiLoading
                   ? aiStatusText
-                  : aiMode === 'discover' && !isAuthenticated
-                    ? '提示：登入 Spotify 後可自動配對 AI 推薦新歌的封面並直接播放'
+                  : (aiMode === 'discover' || aiMode === 'identify') && !canSearchYouTube
+                    ? '提示：設定 YouTube API Key 或登入 Google 後可自動配對影片並直接免費播放'
                     : 'AI 會同時參考你勾選的本地標籤與文字描述'}
               </span>
               <button
@@ -1184,7 +1193,7 @@ export function SmartRecommendTab({
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() => onExportToSpotify(aiPlayableIds, aiResult.playlistName)}
+                      onClick={() => onExportToYouTube(aiPlayableIds, aiResult.playlistName)}
                       className="h-8 px-2.5 inline-flex items-center gap-1 text-xs font-medium rounded-md border border-emerald-600/50 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 whitespace-nowrap cursor-pointer"
                     >
                       <ListMusic className="w-3.5 h-3.5" />
@@ -1281,12 +1290,12 @@ export function SmartRecommendTab({
                         </>
                       ) : (
                         <a
-                          href={`https://open.spotify.com/search/${encodeURIComponent(
+                          href={`https://music.youtube.com/search?q=${encodeURIComponent(
                             `${item.name} ${item.artist}`
                           )}`}
                           target="_blank"
                           rel="noreferrer"
-                          title="在 Spotify 搜尋此曲"
+                          title="在 YouTube Music 搜尋此曲"
                           className="p-1.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />

@@ -5,42 +5,43 @@ import {
   MOOD_CATEGORIES,
   type CultureCategory,
   type MoodCategory,
-  type TopTrackRange,
   type TrackMaster,
+  type YouTubeChartRegion,
 } from '../types/music';
 import { sampleRandomIds, type PoolTrackEntry } from '../utils/filterEngine';
 import { TrackCover } from './TrackCover';
 
 interface ChartsInsightsTabProps {
   poolEntries: PoolTrackEntry[];
-  isAuthenticated: boolean;
-  topTracksByRange: Record<TopTrackRange, TrackMaster[]>;
-  loadingTopRange: TopTrackRange | null;
-  onFetchTopTracks: (range: TopTrackRange) => void;
-  onOpenSpotifySettings: () => void;
+  canFetchYouTube: boolean;
+  chartsByRegion: Record<YouTubeChartRegion, TrackMaster[]>;
+  loadingChartRegion: YouTubeChartRegion | null;
+  onFetchChartRegion: (region: YouTubeChartRegion) => void;
+  onOpenYouTubeSettings: () => void;
   onPlayNow: (trackId: string) => void;
   onAddToQueue: (trackIds: string[], replace?: boolean) => void;
 }
 
-const RANGE_LABELS: Record<TopTrackRange, string> = {
-  short_term: '最近 4 週',
-  medium_term: '最近 6 個月',
-  long_term: '歷年總榜',
+const REGION_LABELS: Record<YouTubeChartRegion, string> = {
+  TW: '台灣熱門',
+  JP: '日本熱門',
+  KR: '韓國熱門',
+  US: '歐美熱門',
 };
 
 export function ChartsInsightsTab({
   poolEntries,
-  isAuthenticated,
-  topTracksByRange,
-  loadingTopRange,
-  onFetchTopTracks,
-  onOpenSpotifySettings,
+  canFetchYouTube,
+  chartsByRegion,
+  loadingChartRegion,
+  onFetchChartRegion,
+  onOpenYouTubeSettings,
   onPlayNow,
   onAddToQueue,
 }: ChartsInsightsTabProps) {
   const [section, setSection] = useState<'local' | 'api'>('local');
   const [popularityMode, setPopularityMode] = useState<'popular' | 'hidden'>('popular');
-  const [apiRange, setApiRange] = useState<TopTrackRange>('short_term');
+  const [chartRegion, setChartRegion] = useState<YouTubeChartRegion>('TW');
   const [apiCultureFilter, setApiCultureFilter] = useState<CultureCategory | 'ALL'>('ALL');
   const [apiMoodFilter, setApiMoodFilter] = useState<MoodCategory | 'ALL'>('ALL');
   const [apiTagFilter, setApiTagFilter] = useState<string>('ALL');
@@ -89,7 +90,7 @@ export function ChartsInsightsTab({
       .sort((a, b) => b.count - a.count);
   }, [poolEntries]);
 
-  // 2B. Genre & Tag Breakdown (Spotify + MusicBrainz + Custom Tags)
+  // 2B. Genre & Tag Breakdown (MusicBrainz + Last.fm + Custom Tags)
   const tagRanking = useMemo(() => {
     const map = new Map<string, string[]>();
     for (const entry of poolEntries) {
@@ -133,8 +134,8 @@ export function ChartsInsightsTab({
     return list.sort((a, b) => a.track.popularity - b.track.popularity).slice(0, 20);
   }, [poolEntries, popularityMode]);
 
-  // API Top Tracks with local culture/mood/tag cross-filtering
-  const rawApiTracks = topTracksByRange[apiRange] || [];
+  // YouTube Music Regional Charts with local culture/mood/tag cross-filtering
+  const rawApiTracks = chartsByRegion[chartRegion] || [];
   const apiAvailableTags = useMemo(() => {
     const counts = new Map<string, number>();
     for (const t of rawApiTracks) {
@@ -207,7 +208,7 @@ export function ChartsInsightsTab({
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
-            Spotify API 循環榜
+            YouTube 音樂熱門榜
           </button>
         </div>
 
@@ -312,12 +313,12 @@ export function ChartsInsightsTab({
             </div>
           </div>
 
-          {/* Row 1B: Genre & Tag Analytics (Spotify + MusicBrainz + Custom Tags) */}
+          {/* Row 1B: Genre & Tag Analytics (MusicBrainz + Last.fm + Custom Tags) */}
           <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  熱門曲風與標籤榜（Spotify · MusicBrainz · 自訂）
+                  熱門曲風與標籤榜（MusicBrainz · 自訂）
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   目前來源池共統計 {tagRanking.length} 種曲風與自訂標籤，點擊標籤可直接將該分類加入佇列
@@ -351,7 +352,7 @@ export function ChartsInsightsTab({
 
             {tagRanking.length === 0 ? (
               <p className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
-                尚未取得外部曲風標籤，請先點擊上方「背景分析」或「補跑缺標籤」透過 Spotify / MusicBrainz 補齊。
+                尚未取得外部曲風標籤，請先點擊上方「背景分析」或「補跑缺標籤」透過 MusicBrainz 免費補齊。
               </p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 max-h-80 overflow-y-auto pr-1">
@@ -623,41 +624,41 @@ export function ChartsInsightsTab({
           </div>
         </div>
       ) : (
-        /* Spotify API Personal Top Tracks Section */
+        /* YouTube Music Regional Trending Charts Section */
         <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#13171D] p-4 space-y-4">
-          {!isAuthenticated ? (
+          {!canFetchYouTube ? (
             <div className="py-12 text-center space-y-3">
               <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
-                登入 Spotify 後即可手動拉取個人循環榜
+                設定 YouTube API Key 或登入 Google 後即可拉取各區音樂熱門榜
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-                支援拉取「最近 4 週」、「最近 6 個月」與「歷年總榜」前 50 首，並與本地分析的文化圈與能量情境標籤即時交叉過濾。
+                支援手動拉取「台灣」、「日本」、「韓國」、「歐美」YouTube 音樂熱門前 50 首，自動清洗歌名並與本地標籤即時交叉過濾，點選即可免費連播。
               </p>
               <button
                 type="button"
-                onClick={onOpenSpotifySettings}
+                onClick={onOpenYouTubeSettings}
                 className="px-4 py-2 text-xs font-medium rounded-md bg-emerald-700 dark:bg-emerald-600 text-white hover:bg-emerald-600 cursor-pointer"
               >
-                前往 Spotify 登入設定
+                前往 YouTube 設定
               </button>
             </div>
           ) : (
             <>
-              {/* Range selector + manual pull button */}
+              {/* Region selector + manual pull button */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="inline-flex items-center gap-1 p-1 rounded-md bg-[#F6F7F9] dark:bg-[#0B0E11] border border-slate-200 dark:border-slate-800">
-                  {(['short_term', 'medium_term', 'long_term'] as TopTrackRange[]).map((range) => (
+                  {(['TW', 'JP', 'KR', 'US'] as YouTubeChartRegion[]).map((region) => (
                     <button
-                      key={range}
+                      key={region}
                       type="button"
-                      onClick={() => setApiRange(range)}
+                      onClick={() => setChartRegion(region)}
                       className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        apiRange === range
+                        chartRegion === region
                           ? 'bg-white dark:bg-[#1A2029] text-slate-900 dark:text-slate-100 shadow-xs'
                           : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                       }`}
                     >
-                      {RANGE_LABELS[range]}
+                      {REGION_LABELS[region]}
                     </button>
                   ))}
                 </div>
@@ -665,16 +666,16 @@ export function ChartsInsightsTab({
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    disabled={loadingTopRange !== null}
-                    onClick={() => onFetchTopTracks(apiRange)}
+                    disabled={loadingChartRegion !== null}
+                    onClick={() => onFetchChartRegion(chartRegion)}
                     className="h-8 px-3 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-emerald-600/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
                   >
                     <RefreshCw
-                      className={`w-3.5 h-3.5 ${loadingTopRange === apiRange ? 'animate-spin' : ''}`}
+                      className={`w-3.5 h-3.5 ${loadingChartRegion === chartRegion ? 'animate-spin' : ''}`}
                     />
-                    {loadingTopRange === apiRange
+                    {loadingChartRegion === chartRegion
                       ? '拉取中...'
-                      : `手動拉取${RANGE_LABELS[apiRange]}`}
+                      : `手動拉取${REGION_LABELS[chartRegion]}`}
                   </button>
 
                   <button
@@ -750,7 +751,7 @@ export function ChartsInsightsTab({
 
               {rawApiTracks.length === 0 ? (
                 <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
-                  尚未拉取「{RANGE_LABELS[apiRange]}」資料，請點擊上方「手動拉取」按鈕從 Spotify API 載入。
+                  尚未拉取「{REGION_LABELS[chartRegion]}」資料，請點擊上方「手動拉取」按鈕從 YouTube Data API 載入。
                 </div>
               ) : filteredApiTracks.length === 0 ? (
                 <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">

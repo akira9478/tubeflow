@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, ExternalLink, ListPlus, Loader2, X } from 'lucide-react';
-import { exportTracksToSpotifyPlaylist } from '../services/spotifyApi';
+import { exportTracksToYouTubePlaylist } from '../services/youtubeApi';
 
 interface ExportPlaylistModalProps {
   open: boolean;
@@ -8,8 +8,8 @@ interface ExportPlaylistModalProps {
   isAuthenticated: boolean;
   onOpenSettings: () => void;
   defaultName: string;
-  trackUris: string[];
-  onExported: (info: { name: string; count: number; url: string }) => void;
+  videoIds: string[];
+  onExported: (info: { name: string; count: number; url: string; musicUrl: string }) => void;
 }
 
 export function ExportPlaylistModal({
@@ -18,7 +18,7 @@ export function ExportPlaylistModal({
   isAuthenticated,
   onOpenSettings,
   defaultName,
-  trackUris,
+  videoIds,
   onExported,
 }: ExportPlaylistModalProps) {
   const [name, setName] = useState(defaultName);
@@ -26,9 +26,12 @@ export function ExportPlaylistModal({
   const [submitting, setSubmitting] = useState(false);
   const [progress, setProgress] = useState<{ added: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [createdResult, setCreatedResult] = useState<{ name: string; url: string; count: number } | null>(
-    null
-  );
+  const [createdResult, setCreatedResult] = useState<{
+    name: string;
+    url: string;
+    musicUrl: string;
+    count: number;
+  } | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -41,23 +44,35 @@ export function ExportPlaylistModal({
 
   if (!open) return null;
 
+  const estimatedQuota = 50 + videoIds.length * 50;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || trackUris.length === 0) return;
+    if (!name.trim() || videoIds.length === 0) return;
     setError(null);
     setSubmitting(true);
-    setProgress({ added: 0, total: trackUris.length });
+    setProgress({ added: 0, total: videoIds.length });
     try {
-      const res = await exportTracksToSpotifyPlaylist({
+      const res = await exportTracksToYouTubePlaylist({
         name: name.trim(),
         isPublic,
-        trackUris,
+        videoIds,
         onProgress: (info) => setProgress(info),
       });
-      setCreatedResult({ name: res.name, url: res.url, count: res.addedCount });
-      onExported({ name: res.name, count: res.addedCount, url: res.url });
+      setCreatedResult({
+        name: res.name,
+        url: res.url,
+        musicUrl: res.musicUrl,
+        count: res.addedCount,
+      });
+      onExported({
+        name: res.name,
+        count: res.addedCount,
+        url: res.url,
+        musicUrl: res.musicUrl,
+      });
     } catch (err) {
-      setError(err instanceof Error ? err.message : '建立 Spotify 歌單失敗');
+      setError(err instanceof Error ? err.message : '建立 YouTube 歌單失敗');
     } finally {
       setSubmitting(false);
     }
@@ -80,7 +95,7 @@ export function ExportPlaylistModal({
             id="export-playlist-title"
             className="text-base font-semibold text-slate-900 dark:text-slate-100"
           >
-            存成 Spotify 歌單
+            一鍵存成 YouTube / YouTube Music 歌單
           </h2>
           <button
             type="button"
@@ -95,7 +110,7 @@ export function ExportPlaylistModal({
         {!isAuthenticated ? (
           <div className="p-5 space-y-4 text-xs">
             <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-              將曲目存成 Spotify 歌單需要先登入 Spotify 帳號。建立後即可直接於手機 Spotify App 與 Android Auto 車機歌單列表點開播放。
+              將曲目存成 YouTube / YouTube Music 歌單需要先登入 Google 帳號。建立後會自動同步出現在你的 YouTube 與 YouTube Music App 中。
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -113,7 +128,7 @@ export function ExportPlaylistModal({
                 }}
                 className="h-8 px-3.5 rounded-md bg-emerald-700 dark:bg-emerald-600 text-white font-medium hover:bg-emerald-600 cursor-pointer"
               >
-                前往 Spotify 登入
+                前往 Google 登入
               </button>
             </div>
           </div>
@@ -126,18 +141,27 @@ export function ExportPlaylistModal({
                   已建立歌單「{createdResult.name}」（共 {createdResult.count} 首）
                 </p>
                 <p className="text-slate-600 dark:text-slate-300">
-                  現在打開手機 Spotify App 或 Android Auto 的歌單清單即可直接播放。
+                  現在打開手機 YouTube / YouTube Music 或車機 App 即可直接播放這份歌單。
                 </p>
               </div>
             </div>
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <a
+                href={createdResult.musicUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="h-9 px-3 inline-flex items-center gap-1.5 rounded-md border border-emerald-600/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 font-medium"
+              >
+                開 YouTube Music
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
               <a
                 href={createdResult.url}
                 target="_blank"
                 rel="noreferrer"
-                className="h-9 px-3.5 inline-flex items-center gap-1.5 rounded-md border border-emerald-600/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 font-medium"
+                className="h-9 px-3 inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-500 font-medium"
               >
-                在 Spotify 開啟
+                開 YouTube
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
               <button
@@ -154,10 +178,16 @@ export function ExportPlaylistModal({
             <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
               即將匯出{' '}
               <strong className="font-mono-nums text-slate-900 dark:text-slate-100">
-                {trackUris.length}
+                {videoIds.length}
               </strong>{' '}
-              首曲目到你的 Spotify 帳號，建立後可直接在 Android Auto 與各裝置播放。
+              首曲目到你的 YouTube 帳號（同時出現在 YouTube Music）。
             </p>
+
+            {videoIds.length > 80 && (
+              <div className="px-3 py-2 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[11px] leading-relaxed">
+                提醒：YouTube API 每寫入 1 首歌消耗 50 點配額（本次預估消耗 {estimatedQuota.toLocaleString()} / 每日免費上限 10,000 點），建議單次匯出控制在 150 首以內。
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <label
@@ -172,7 +202,7 @@ export function ExportPlaylistModal({
                 autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="例如：CrateFlow - 兜風清單"
+                placeholder="例如：TubeFlow - 兜風清單"
                 className="w-full h-9 px-3 rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
               />
             </div>
@@ -225,7 +255,7 @@ export function ExportPlaylistModal({
               </button>
               <button
                 type="submit"
-                disabled={submitting || !name.trim() || trackUris.length === 0}
+                disabled={submitting || !name.trim() || videoIds.length === 0}
                 className="h-9 px-4 inline-flex items-center gap-1.5 rounded-md bg-emerald-700 dark:bg-emerald-600 text-white font-medium hover:bg-emerald-600 cursor-pointer disabled:opacity-50"
               >
                 {submitting ? (
@@ -233,7 +263,7 @@ export function ExportPlaylistModal({
                 ) : (
                   <ListPlus className="w-3.5 h-3.5" />
                 )}
-                {submitting ? '建立中...' : '建立 Spotify 歌單'}
+                {submitting ? '建立中...' : '建立 YouTube 歌單'}
               </button>
             </div>
           </form>

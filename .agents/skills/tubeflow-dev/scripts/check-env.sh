@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 cd "$ROOT_DIR"
 
-echo "=== CrateFlow Workspace Check ==="
+echo "=== TubeFlow Workspace Check ==="
 echo "Root: $ROOT_DIR"
 echo "Node: $(node -v 2>/dev/null || echo 'NOT FOUND')"
 echo "npm:  $(npm -v 2>/dev/null || echo 'NOT FOUND')"
@@ -31,7 +31,7 @@ fi
 # 3. Check environment configuration (key names only, never print values)
 if [ -f ".env.local" ]; then
   echo "[OK]   .env.local exists."
-  for KEY in VITE_SPOTIFY_CLIENT_ID VITE_LASTFM_API_KEY; do
+  for KEY in VITE_YOUTUBE_API_KEY VITE_GOOGLE_CLIENT_ID VITE_LASTFM_API_KEY; do
     if grep -qE "^${KEY}=.+" .env.local; then
       echo "       - $KEY: configured"
     else

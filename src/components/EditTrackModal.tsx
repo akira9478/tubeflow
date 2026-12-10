@@ -16,6 +16,8 @@ interface EditTrackModalProps {
 }
 
 export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) {
+  const [name, setName] = useState(track?.name ?? '');
+  const [artistText, setArtistText] = useState((track?.artists ?? []).join(', '));
   const [culture, setCulture] = useState<CultureCategory>(track?.normalizedCulture ?? '未分類');
   const [mood, setMood] = useState<MoodCategory>(track?.moodCategory ?? '輕快 / 律動');
   const [customTags, setCustomTags] = useState<string[]>(track?.customTags ?? []);
@@ -34,8 +36,14 @@ export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) 
   };
 
   const handleSave = () => {
+    const cleanArtists = artistText
+      .split(/[,，]/)
+      .map((a) => a.trim())
+      .filter(Boolean);
     onSave({
       ...track,
+      name: name.trim() || track.name,
+      artists: cleanArtists.length > 0 ? cleanArtists : track.artists,
       normalizedCulture: culture,
       moodCategory: mood,
       customTags,
@@ -74,7 +82,7 @@ export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) 
           </button>
         </div>
 
-        <div className="p-5 space-y-4 text-xs">
+        <div className="p-5 space-y-4 text-xs max-h-[75vh] overflow-y-auto">
           {/* Track Summary */}
           <div className="flex items-center gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
             <TrackCover
@@ -83,13 +91,46 @@ export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) 
               culture={culture}
               size="lg"
             />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                {track.name}
+                {name || track.name}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                {track.artists.join(', ')} · {track.albumName}
+                {artistText || track.artists.join(', ')} · {track.albumName}
               </p>
+              {track.rawTitle && track.rawTitle !== track.name && (
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5" title={track.rawTitle}>
+                  原始標題：{track.rawTitle}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Editable Cleaned Title & Artist (improves LRCLIB & MusicBrainz lookup) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="space-y-1">
+              <label htmlFor="edit-track-name" className="block font-medium text-slate-700 dark:text-slate-200">
+                清洗後歌名
+              </label>
+              <input
+                id="edit-track-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="edit-track-artist" className="block font-medium text-slate-700 dark:text-slate-200">
+                歌手（逗號分隔）
+              </label>
+              <input
+                id="edit-track-artist"
+                type="text"
+                value={artistText}
+                onChange={(e) => setArtistText(e.target.value)}
+                className="w-full h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#0B0E11] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500"
+              />
             </div>
           </div>
 
@@ -177,10 +218,10 @@ export function EditTrackModal({ track, onClose, onSave }: EditTrackModalProps) 
             </div>
           </div>
 
-          {/* Raw Genres fetched from Spotify / MusicBrainz / Last.fm */}
+          {/* Raw Genres fetched from MusicBrainz / Last.fm */}
           <div className="space-y-1.5">
             <span className="block font-medium text-slate-700 dark:text-slate-200">
-              已擷取曲風標籤（Spotify / MusicBrainz）
+              已擷取曲風標籤（MusicBrainz / Last.fm）
             </span>
             {track.rawGenres && track.rawGenres.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">

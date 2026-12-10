@@ -1,30 +1,32 @@
-# CrateFlow
+# TubeFlow
 
-**純前端 Local-First Spotify 動態曲庫分析、多條件交集篩選、卡拉 OK 同步歌詞與自訂佇列連播播放器**
+**純前端 Local-First YouTube / YouTube Music 動態曲庫分析、多條件交集篩選、卡拉 OK 同步歌詞、多服務商 AI 推薦與免費完整自訂佇列連播播放器**
 
-- **線上使用（GitHub Pages）**：https://akira9478.github.io/crateflow/
+- **線上使用（GitHub Pages）**：https://akira9478.github.io/tubeflow/
 
 ---
 
 ## 專案簡介
 
-**CrateFlow** 是一款採用 **Local-First（本地優先）** 架構設計的純前端 Spotify 曲庫分析與自訂佇列播放器。所有曲庫、歌單索引、標籤與播放佇列皆儲存於使用者瀏覽器的 IndexedDB，無需自建後端伺服器，也不會要求輸入 Spotify Client Secret。
+**TubeFlow** 是一款採用 **Local-First（本地優先）** 架構設計的純前端 YouTube / YouTube Music 曲庫分析與自訂佇列播放器。所有曲庫、歌單索引、標籤與播放佇列皆儲存於使用者瀏覽器的 IndexedDB，無需自建後端伺服器，也不需要任何付費訂閱即可透過 **YouTube IFrame Player API** 免費完整連播並同步顯示卡拉 OK 歌詞。
 
 ### 核心功能
 
-- **Local-First IndexedDB 四表解耦儲存**：
-  - 將歌曲本體（`tracks_master`）與來源清單（`sources_index`）、快捷篩選組合（`saved_views`）、自訂播放佇列（`custom_queues`）分離儲存；同一首歌跨歌單共用音訊特徵與自訂標籤，支援移除任意來源（含示範清單）與完整 **JSON 備份匯出／還原**。
-- **三階段背景 Web Worker 斷點分析管線**（`src/workers/enrich.worker.js`）：
-  1. **Spotify Artists 批次曲風查詢**（50 首/批）
-  2. **ReccoBeats 免費音訊特徵補齊**（BPM 節奏、Energy 能量、Danceability、Valence、Acousticness、Instrumentalness，免金鑰）
-  3. **MusicBrainz 免費免 Key 標籤與國籍碼補強**（預設啟用，支援別名查詢與 1 req/秒自動限流；亦可切換為 Last.fm 或關閉），嚴謹歸類為 **6 大文化圈**（日系、華語、韓系、歐美、純器樂、未分類——無足夠依據絕不硬猜）與 **4 大能量情境**，支援隨時暫停、斷點續跑與「**補跑缺標籤**」。
-- **多維度交集篩選與細分標籤列表**：
-  - 支援多來源清單池聯集、動態計算各維度剩餘曲數、**曲風與標籤動態多選列（完整並列 Spotify · MusicBrainz · `#自訂標籤`）**、文化圈、能量情境、BPM 雙滑桿區間、加入日期區間、本命歌手、關鍵字搜尋與「**排除已按讚（新歌挖寶）**」，搭配 60fps 虛擬捲動清單。
-- **個人排行榜與洞察分析**：
-  - 提供本地曲庫統計（文化圈佔比、能量情境佔比、**熱門曲風與標籤榜**、本命歌手總榜、跨歌單重複霸榜、大眾熱門 vs 冷門寶藏榜）以及手動拉取 Spotify API 個人循環榜（近 4 週 / 6 個月 / 歷年總榜）並依文化圈、能量與曲風標籤交叉過濾。
-- **Spotify 原生多曲目佇列連播 ＋ 底部浮動卡拉 OK 歌詞**：
-  - 播放時直接將接下來最多 50 首自訂佇列送入 Spotify 原生連播，切背景分頁或用手機 App 皆不斷線；支援桌面瀏覽器 **Web Playback SDK**、**iOS Spotify Connect 遙控** 與未登入／Free 帳號 **Embed 試聽模式**，並提供拖曳排序、洗牌與插播下一首。
-  - 串接開源免費 **LRCLIB API**，在畫面下方浮動顯示雙行 KTV 風格卡拉 OK 字幕（即時掃色高亮、間奏斷點偵測、點擊下一句跳轉與 `±0.5s` 時間軸微調）。
+- **Local-First IndexedDB 四表解耦儲存**（`tubeflow_youtube_db`）：
+  - 將歌曲本體（`tracks_master`）與來源清單（`sources_index`）、快捷篩選組合（`saved_views`）、自訂播放佇列（`custom_queues`）分離儲存；支援移除任意來源（含示範清單）與完整 **JSON 備份匯出／還原**。
+- **YouTube Data API v3 ＋ 內建標題清洗器**（`src/utils/youtubeTitleCleaner.ts`）：
+  - 支援 **免登入 API Key 匯入公開歌單 URL**，以及 **Google OAuth 2.0 同步個人按讚音樂、匯入私人／不公開歌單與一鍵匯出成 YouTube / YouTube Music 歌單**。
+  - 自動移除 `[Official MV]`、`(Lyrics)`、`[4K]`、`中字`、`- Topic` 等標題雜訊並精準分離歌手與歌名，保留原始標題可供搜尋與微調。
+- **背景 Web Worker 斷點曲風分析**（`src/workers/enrich.worker.js`）：
+  - 預設串接開源免費、免 Key 的 **MusicBrainz API**（支援歌手別名與國籍碼映射，1 req/秒自動限流；亦可切換為 Last.fm 或關閉），嚴謹歸類為 **6 大文化圈**（日系、華語、韓系、歐美、純器樂、未分類——無足夠依據絕不硬猜）與 **4 大能量情境**。
+- **多維度交集篩選與個人排行榜**：
+  - 支援多來源清單池聯集、動態計算各維度剩餘曲數、曲風與自訂標籤多選列、文化圈、能量情境、BPM 區間、加入日期區間、本命歌手、關鍵字搜尋與「排除已按讚（新歌挖寶）」，搭配 60fps 虛擬捲動清單。
+  - 排行榜提供本地曲庫統計與手動拉取 **YouTube 音樂熱門榜**（台灣 / 日本 / 韓國 / 歐美）。
+- **多服務商 AI 智慧推薦**（`Gemini / Claude / OpenAI`）：
+  - 內建本地零金鑰推薦組合，以及支援自由切換 Gemini、Claude、OpenAI 的三模式 AI 策展：**從我的曲庫組歌單**、**探索曲庫外新歌**與**空耳／線索找歌**（自動透過 YouTube 搜尋配對並可直接獨立試聽或加入佇列）。
+- **YouTube IFrame Player API 免費連播 ＋ 底部浮動卡拉 OK 歌詞**：
+  - 免費支援完整連播、進度條拖曳、音量控制與**迷你影片／純封面無縫切換**（切換時音樂不中斷）。
+  - 串接開源免費 **LRCLIB API**，以 100ms 即時對軸顯示雙行 KTV 風格卡拉 OK 字幕（掃色高亮、間奏斷點偵測、點擊下一句跳轉與 `±0.5s` 時間軸微調）。
 
 ---
 
@@ -35,58 +37,34 @@
 | **前端框架** | React 19、TypeScript 7 |
 | **建置工具** | Vite 8 (`@vitejs/plugin-react`)、ES Module Web Worker |
 | **樣式與圖示** | Tailwind CSS v4 (`@tailwindcss/vite`)、Lucide Icons (`lucide-react`) |
-| **本地儲存** | 瀏覽器原生 IndexedDB (`crateflow_spotify_db`) + `localStorage` |
-| **外部串接** | Spotify Web API & Web Playback SDK (OAuth 2.0 PKCE)、ReccoBeats API、MusicBrainz API（免費免 Key）、LRCLIB 同步歌詞 API、Last.fm API（選配） |
+| **本地儲存** | 瀏覽器原生 IndexedDB (`tubeflow_youtube_db`) + `localStorage` |
+| **外部串接** | YouTube Data API v3 & IFrame Player API、Google OAuth 2.0、MusicBrainz API（免費免 Key）、LRCLIB 同步歌詞 API、Gemini / Claude / OpenAI API、Last.fm API（選配） |
 
 ---
 
-## 使用者連線 Spotify 步驟
+## 設定 YouTube Data API v3 與 Google OAuth 步驟
 
-> - **Spotify Free**：可同步按讚歌曲、匯入個人歌單、分析曲風與 BPM、多條件篩選與 Embed 單曲試聽。
-> - **Spotify Premium**：完整解鎖瀏覽器內建連播、進度條拖曳、跨裝置遙控與卡拉 OK 即時對軸歌詞。
+> - **無須設定即可立即體驗**：首次開啟即內建 20 首跨文化 YouTube 示範曲庫，可直接透過 YouTube IFrame Player 免費連播並體驗卡拉 OK 歌詞與多維度篩選。
+> - **方案 A（API Key，免登入）**：匯入公開 YouTube / YouTube Music 歌單 URL、拉取各區音樂熱門榜、AI 新歌自動配對。
+> - **方案 B（Google OAuth 2.0）**：同步個人按讚音樂、挑選自己的私人／公開歌單，以及一鍵將篩選結果／佇列存成 YouTube / YouTube Music 歌單。
 
-1. 開啟 CrateFlow，點擊右上角「**登入 Spotify**」開啟設定視窗（內建可摺疊 4 步驟教學），點擊第 1 欄右側「**複製**」取得 Redirect URI（例如 `https://akira9478.github.io/crateflow/`，結尾 `/` 不可省略）。
-2. 前往 [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) 登入並點擊 **Create app**：
-   - 名稱與簡介任意填寫。
-   - **Redirect URIs** 貼上剛剛複製的網址並按 **Add**。
-   - 勾選 **Web API** 與 **Web Playback SDK**，捲動到最底部點擊 **Save**。
-3. 進入該 App 的 **Settings**，複製 **Client ID**（不需要 Client Secret）貼回 CrateFlow 設定視窗第 2 欄。
-4. 第 3 欄「曲風標籤來源」保持預設的 **MusicBrainz (免費)** 即可，最後點擊右下角「**彈窗登入 Spotify**」（或「整頁導向登入」）同意授權。
-
-> **Spotify 2026 開發模式權限提醒**
-> - 新建的 Spotify App 預設為 Development Mode，僅允許 App 擁有者（以及 Dashboard → User Management 名單中最多 25 位使用者）登入。
-> - 依 Spotify 2026 Web API 規範，歌單匯入使用 `/playlists/{id}/items` 端點，開發模式下僅可讀取**你自己建立或具協作權限**的歌單；可在匯入視窗直接從「我的 Spotify 歌單」一鍵挑選。
+1. 前往 [Google Cloud Console](https://console.cloud.google.com/apis/library/youtube.googleapis.com) 建立專案並啟用 **YouTube Data API v3**。
+2. **建立 API Key（方案 A）**：前往「憑證 → 建立憑證 → API 金鑰」，複製貼回 TubeFlow 右上角「**YouTube 設定**」第 1 欄。
+3. **建立 OAuth Client ID（方案 B）**：
+   - 於「OAuth 同意畫面」新增自己的 Google 帳號為測試使用者。
+   - 建立「OAuth 用戶端 ID → 網頁應用程式」，貼上 TubeFlow 設定視窗中提供的 **Authorized JavaScript origin** 與 **Authorized redirect URI**（例如 `https://akira9478.github.io/tubeflow/`）。
+   - 複製 **Client ID** 貼回第 2 欄，點擊「**彈窗登入 Google**」即可授權。
 
 ---
 
 ## 本地開發
-
-### 1. 環境需求
-
-- **Node.js** `>= 20.x`（建議 LTS 版本）
-- **npm** `>= 10.x`
-
-### 2. 安裝與啟動
 
 ```bash
 npm install
 npm run dev
 ```
 
-啟動後預設監聽 `http://127.0.0.1:3000`（本地測試 Spotify OAuth 建議使用 `http://127.0.0.1:3000/` 作為 Redirect URI）。
-
-### 3. 環境變數（選配）
-
-所有金鑰皆可在執行階段透過設定視窗輸入（存於瀏覽器 `localStorage`），如需透過環境變數預設，可複製範本：
-
-```bash
-cp .env.example .env.local
-```
-
-| 變數名稱 | 必填 | 說明 |
-| :--- | :---: | :--- |
-| `VITE_SPOTIFY_CLIENT_ID` | 選配 | Spotify Developer App 的 Client ID（公開 SPA PKCE，無需 Client Secret）。 |
-| `VITE_LASTFM_API_KEY` | 選配 | 僅在改用 Last.fm 作為第三層標籤來源時需要；預設使用免費免 Key 的 MusicBrainz。 |
+啟動後預設監聽 `http://localhost:3000`。
 
 ### 常用指令
 
@@ -102,48 +80,8 @@ cp .env.example .env.local
 
 ## 部署至 GitHub Pages
 
-本專案已內建 GitHub Actions 自動部署流程（[`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml)），`vite.config.ts` 於 `GITHUB_ACTIONS` 環境會自動切換 `base: '/crateflow/'`：
+本專案已內建 GitHub Actions 自動部署流程（[`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml)），`vite.config.ts` 於 `GITHUB_ACTIONS` 環境會自動切換 `base: '/tubeflow/'`：
 
 1. 前往 GitHub Repository **Settings → Pages → Build and deployment**，將 **Source** 設為 **GitHub Actions**。
-2. 推送至 `main` 分支（或於 Actions 分頁手動觸發）即會自動執行 `npm install`、`npm run lint`、`npm run build` 並發布至 `https://<username>.github.io/crateflow/`。
-3. （選配）可在 Repo **Settings → Secrets and variables → Actions → Variables** 設定公開的 `VITE_SPOTIFY_CLIENT_ID`；**請勿**將私人 `VITE_LASTFM_API_KEY` 設為公開建置變數。
-
----
-
-## 專案結構
-
-```text
-crateflow/
-├── .agents/skills/crateflow-dev/ # Workspace Agent 開發與環境檢查技能
-├── .github/workflows/deploy.yml  # GitHub Pages 自動建置與部署流程
-├── src/
-│   ├── components/
-│   │   ├── ChartsInsightsTab.tsx # 個人排行榜（含熱門曲風與標籤榜、API 循環榜）
-│   │   ├── EditTrackModal.tsx    # 單曲文化圈、能量、原始曲風與自訂標籤編輯
-│   │   ├── FilterMixTab.tsx      # 多維度交集篩選面板與 60fps 虛擬捲動清單
-│   │   ├── ImportPlaylistModal.tsx # 個人歌單清單挑選與 URL 匯入視窗
-│   │   ├── KaraokeLyricsBar.tsx  # 底部浮動卡拉 OK 同步字幕列
-│   │   ├── QueuePlayerPanel.tsx  # 拖曳自訂佇列與三模式播放器面板
-│   │   ├── SpotifySettingsModal.tsx # 內建 4 步驟教學的 PKCE 與標籤來源設定視窗
-│   │   └── TrackCover.tsx        # 專輯封面與文化圈色塊預設封面
-│   ├── data/demo-tracks.json     # 首次啟動示範曲庫（可於來源池移除）
-│   ├── db/indexedDb.ts           # IndexedDB 四表封裝與完整 JSON 備份匯出入
-│   ├── hooks/useSpotifyPlayer.ts # Web Playback SDK / Connect 遙控 / Embed 控制
-│   ├── services/
-│   │   ├── lyricsApi.ts          # LRCLIB 同步歌詞查詢與 LRC 斷點解析器
-│   │   ├── spotifyApi.ts         # Spotify Web API（增量同步、/items 歌單匯入、連播控制）
-│   │   └── spotifyAuth.ts        # Spotify OAuth 2.0 PKCE 授權與設定存取
-│   ├── types/music.ts            # 曲目、篩選條件、佇列與認證型別定義
-│   ├── utils/
-│   │   ├── classifier.ts         # 嚴謹文化圈（含未分類）與能量情境分類規則
-│   │   └── filterEngine.ts       # 跨維度交集計數與曲風標籤 Facet 計算引擎
-│   ├── workers/enrich.worker.js  # 三階段背景分析 Worker（Spotify + ReccoBeats + MusicBrainz/Last.fm）
-│   ├── App.tsx                   # 主應用狀態整合與雙欄響應式佈局
-│   ├── index.css                 # Tailwind CSS v4 設定與雙向 Range Slider 樣式
-│   └── main.tsx                  # React 應用掛載入口
-├── .env.example                  # 環境變數設定範本
-├── index.html                    # HTML 入口檔案
-├── package.json                  # 套件依賴與指令腳本
-├── tsconfig.json                 # TypeScript 編譯設定
-└── vite.config.ts                # Vite 與 Tailwind CSS v4 打包設定
-```
+2. 推送至 `main` 分支（或於 Actions 分頁手動觸發）即會自動執行 `npm install`、`npm run lint`、`npm run build` 並發布至 `https://<username>.github.io/tubeflow/`。
+3. （選配）可在 Repo **Settings → Secrets and variables → Actions → Variables** 設定公開的 `VITE_YOUTUBE_API_KEY` 或 `VITE_GOOGLE_CLIENT_ID`。
