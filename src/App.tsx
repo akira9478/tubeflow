@@ -1087,11 +1087,7 @@ export default function App() {
       </div>
 
       {/* Main 2-Column Responsive Workspace */}
-      <main
-        className={`flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 flex flex-col lg:flex-row gap-6 items-start ${
-          karaokeOpen ? 'pb-32' : ''
-        }`}
-      >
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 flex flex-col lg:flex-row gap-6 items-start">
         {/* Left Main Workspace */}
         <div className="flex-1 min-w-0 w-full space-y-4">
           {/* Mobile Tab Switcher */}
@@ -1285,6 +1281,23 @@ export default function App() {
           />
         </div>
       </main>
+
+      {/* Compact Disclaimer Footer */}
+      <footer
+        className={`mt-auto border-t border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#141414] text-[11px] leading-relaxed text-slate-500 dark:text-slate-400 pt-4 ${
+          karaokeOpen ? 'pb-32' : 'pb-5'
+        }`}
+      >
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col gap-1">
+          <p>
+            <span className="font-semibold text-slate-600 dark:text-slate-300">免責聲明：</span>
+            TubeFlow 為獨立開源第三方工具，與 Google、YouTube 或 YouTube Music 無官方關聯；所有影音內容、封面與商標版權皆歸原權利人所有，本工具僅透過官方 YouTube IFrame Player API 內嵌播放，不提供下載或轉檔。
+          </p>
+          <p>
+            BPM／曲風分析、同步歌詞（ReccoBeats、MusicBrainz、Last.fm、LRCLIB）與 AI 推薦結果僅供參考；資料採 Local-First 儲存於本機瀏覽器，建議定期匯出 JSON 備份。本服務依現狀（AS-IS）提供，不附帶任何明示或默示擔保。
+          </p>
+        </div>
+      </footer>
 
       {/* Modals */}
       <YouTubeSettingsModal

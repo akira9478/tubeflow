@@ -85,3 +85,12 @@ npm run dev
 1. 前往 GitHub Repository **Settings → Pages → Build and deployment**，將 **Source** 設為 **GitHub Actions**。
 2. 推送至 `main` 分支（或於 Actions 分頁手動觸發）即會自動執行 `npm install`、`npm run lint`、`npm run build` 並發布至 `https://<username>.github.io/tubeflow/`。
 3. （選配）可在 Repo **Settings → Secrets and variables → Actions → Variables** 設定公開的 `VITE_YOUTUBE_API_KEY` 或 `VITE_GOOGLE_CLIENT_ID`。
+
+---
+
+## 免責聲明
+
+- **非官方聲明與版權歸屬**：本專案為獨立開發之開源第三方工具，與 Google、YouTube 或 YouTube Music 無任何官方從屬、合作、授權或背書關係。所有音樂、影片、專輯封面、歌單內容及相關商標之版權均歸各自權利人與原平台所有；本應用程式僅透過官方 YouTube IFrame Player API 進行內嵌播放，不提供任何音訊或影片下載、轉檔、快取或繞過版權與廣告機制之功能。
+- **第三方 API 依賴與資料準確性**：本專案串接多項第三方服務與公開 API（包括 YouTube Data API v3、ReccoBeats、MusicBrainz、Last.fm、LRCLIB，以及選配之 Gemini / Claude / OpenAI API）。相關服務之可用性、配額限制、政策變更與回傳內容均由各提供者自行掌控；標題清洗結果、BPM 與音訊特徵、文化圈與曲風分類、同步歌詞及 AI 推薦內容僅供個人整理與參考，不保證其完整性或絕對準確性。使用外部服務時請自行遵守各平台服務條款，並妥善保管自行填入之 API 金鑰與授權憑證。
+- **Local-First 本地資料與備份提醒**：所有曲庫索引、自訂標籤、快捷篩選組合、播放佇列及設定（含瀏覽器端儲存之 API 金鑰）皆僅存放於使用者本地瀏覽器的 IndexedDB 與 `localStorage`，本專案不設後端伺服器，亦不會主動收集或上傳您的個人曲庫資料。清除瀏覽器快取或網站資料、更換裝置或使用無痕模式皆可能造成本地資料遺失，建議定期使用工具列「**匯出 JSON**」功能自行備份。
+- **依現狀提供（AS-IS）條款**：本專案以「現狀（AS-IS）」免費提供，不附帶任何明示或默示之擔保（包括但不限於適售性、特定用途適用性及不侵權保證）。對於因使用或無法使用本專案、第三方 API 異動或中斷、API 配額費用或本地資料遺失所產生之任何直接或間接損害，開發者概不承擔任何責任。
